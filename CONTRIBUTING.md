@@ -1,6 +1,6 @@
 # 贡献说明
 
-这是针对 Windows / DSH `0.3.0-rc.1` 的实验性插件。插件版本必须满足 `version === engines.dsh === 0.3.0-rc.1`，所有 DSH 依赖均精确固定到同号版本；Cordis 使用 `~4.2.0`，schemastery 使用 `~3.20.0`，Microsoft MXC SDK 仍精确固定 `1.0.1`。`lib/` 是直接维护的 JavaScript 源码，无额外编译步骤。历史 rc.5 / local.5 的适配及验收记录保留在 [测试记录](TEST-RESULTS.md)，不能移作当前版本通过证据。
+这是面向 Windows 的实验性插件。插件基准版本保持 `0.3.0-rc.1`，且必须属于受支持列表；当前 `engines.dsh` 与 sandbox peer 为精确 union `0.3.0-alpha.1 || 0.3.0-rc.1`，Cordis peer 为 `4.2.0-alpha.4 || 4.2.0`。独立 runner 的 DSH 直接依赖及开发 app-boot 固定 rc.1，schemastery 使用 `~3.20.0`，Microsoft MXC SDK 固定 `1.0.1`。`lib/` 是直接维护的 JavaScript 源码，无额外编译步骤。准确矩阵见 [兼容性声明](docs/COMPATIBILITY.md)；历史验收不能移作其他 Host 的通过证据。
 
 ## 开发
 
@@ -11,6 +11,17 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm test
 ```
 
+真实 alpha.1 Host 接口夹具的复现入口：
+
+```powershell
+python scripts/prepare-host-fixture.py --host-version 0.3.0-alpha.1 --output-dir .compatibility/alpha-host
+Set-Location .compatibility/alpha-host
+pnpm install --ignore-scripts
+pnpm run test:host-compatibility
+```
+
+输出目录必须不存在；夹具只运行接口、桥、策略与导入回归，不是原生或 Desktop 验收。主仓库 `pnpm test` 继续运行完整源码回归，最新通过数量只以测试记录为准。
+
 安装脚本默认禁用；需要新增依赖构建时先审查具体包和脚本，不要全局打开脚本执行。新版实际通过、失败、跳过和未验证范围只以 [测试记录](TEST-RESULTS.md) 为准，不把文档更新或 CI 配置作为测试成功证明。
 
 原生测试见 [README](README.md)；执行前确认测试宿主是正常终端，而非另一个受限 MXC 容器。每个精确版本都须重新检查独立 runner 的直接依赖闭包、Node/Electron 原生执行和真实 Desktop 在线激活。
@@ -20,7 +31,7 @@ pnpm test
 - 小范围修改，附上复现和精确目标版本；测试结果引用 [测试记录](TEST-RESULTS.md)，清楚区分通过、跳过及未验证。
 - provider/策略变更补充 `tests/` 回归；控制桥/Job 变更还需原生集成验证。
 - 不修改宿主 ACL、不新增 Low 标签、不自动回退或裁剪权限策略。这些是核心约束。
-- 不直接扩大 DSH peer/engine 范围；先核对新版本实际 API、runner 依赖及部署行为。插件版本与适配 DSH 同号，不能移用旧版原生验收或把改版本号当成重测。
+- 不直接扩大 DSH peer/engine 范围；先核对新版本实际 API、runner 依赖及部署行为，再逐项添加经过测试的精确版本。插件版本跟随适配基准而非 engines 表达式；不能移用别的 Host 原生验收或把宽范围当成验证。
 - `describe()` 的状态报告不能伪报为 `windows-acl`；未知时应保持未知，不为展示启动探测或改变权限。`writeBytes` 属于文件系统服务，不是 MXC `SandboxProvider` 的方法。
 - 不以版本豁免代替适配。安装依赖、测试和归档不能顺带安装或启用 profile；实际安装、启用和在线验收须有用户明确授权并单独记录。
 - SDK 版本必须精确固定；更新时重新审查原生探测、策略和执行器行为。

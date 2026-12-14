@@ -1,6 +1,7 @@
 # Dependencies and package-manager caches
 node_modules/
 .pnpm-store/
+.compatibility/
 
 # Build/release artifacts (publish through GitHub Releases, not Git history)
 dist/

@@ -1,5 +1,6 @@
 """Build a versioned source archive without caches, diagnostics, or host dumps."""
 import json
+import argparse
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -35,12 +36,15 @@ def source_files(root):
 
 def main():
     root = Path(__file__).resolve().parents[1]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output-dir', default='dist/compatibility', help='Output directory relative to the source root')
+    args = parser.parse_args()
     manifest = json.loads((root / 'package.json').read_text(encoding='utf-8'))
     assert manifest['name'] == 'dsh-sandbox-mxc'
     version = manifest['version']
     assert '/' not in version and '\\' not in version
-    out = root / 'dist'
-    out.mkdir(exist_ok=True)
+    out = root / args.output_dir
+    out.mkdir(parents=True, exist_ok=True)
     target = out / f'dsh-sandbox-mxc-{version}-source.zip'
     assert not target.exists(), f'Refusing to overwrite existing release: {target}'
     files = list(source_files(root))

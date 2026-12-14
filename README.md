@@ -1,26 +1,26 @@
 # dsh-sandbox-mxc
 
-面向 **Windows / DeepSeek Harness 0.3.0-rc.1** 的原生 MXC/PSEC 沙箱插件。
+面向 **Windows / DeepSeek Harness `0.3.0-alpha.1` 与 `0.3.0-rc.1`** 的原生 MXC/PSEC 沙箱插件。
 
 **核心目标：限制受限命令的文件写入，不修改宿主 ACL 或 Low 完整性标签；原生能力不足时直接拒绝，不自动降级。**
 
-> 当前版本：`0.3.0-rc.1`，与适配的 DSH 版本一致，实验性实现。不是 DeepSeek 或 Microsoft 官方插件，也不是 bitsmug 发布的同名 npm 包或 omdsh-dev 的 scoped 包。本项目保持 `private: true`，用于从源码打包、安装或发布 GitHub Release，不会通过 `pnpm publish` 覆盖公开同名包。
+> 插件基准版本保持 `0.3.0-rc.1`；当前工作区候选仅声明两个实际验证过公共接口的 Host 版本，不表示兼容整个 0.3.0 系列。不是 DeepSeek 或 Microsoft 官方插件，也不是 bitsmug 发布的同名 npm 包或 omdsh-dev 的 scoped 包。本项目保持 `private: true`，用于从源码打包、安装或发布 GitHub Release，不会通过 `pnpm publish` 覆盖公开同名包。
 
 ## 环境要求
 
 | 项目 | 要求 |
 | --- | --- |
-| DSH | **恰好 `0.3.0-rc.1`**；其他版本必须重新适配和验证 |
+| DSH | **仅 `0.3.0-alpha.1` 或 `0.3.0-rc.1`**；其他版本必须重新审查和验证 |
 | 系统 | Windows，实际具备原生 PSEC/BaseContainer 能力 |
 | Node.js | `^24.22.3 \|\| >=26.13.1`；CI 分别使用 `24.22.3`、`26.13.1` |
-| DSH 依赖 | 所有 DSH pins 均精确固定 `0.3.0-rc.1` |
-| Host 依赖 | Cordis `~4.2.0`；schemastery `~3.20.0` |
+| DSH 依赖 | sandbox Host peer 只接受上述两个版本；独立 runner 直接依赖及开发 app-boot 仍固定 `0.3.0-rc.1` |
+| Host 依赖 | Cordis 仅 `4.2.0-alpha.4` 或 `4.2.0`；schemastery `~3.20.0` |
 | MXC SDK | Microsoft `@microsoft/mxc-sdk`，精确固定 `1.0.1` |
 | 开发工具 | pnpm `11.28.5`；源码归档脚本另需 Python 3 |
 
 Windows 支持情况以运行时功能探测为准，不能仅依据 Windows 版本号。管理员权限不是设计前提；不要用提权或版本豁免掩盖探测、依赖或兼容性问题。
 
-当前插件包版本号跟随适配的 DSH 版本：`version === engines.dsh === 0.3.0-rc.1`。DSH peer、独立 runner 直接依赖及开发依赖均固定到同号版本，SDK 仍为 `1.0.1`。新版的实际验证范围只以 [测试记录](TEST-RESULTS.md) 为准；本说明不表示已经安装、启用或发布新版。历史 `0.2.2-rc.5` / `0.2.0-local.5` 的提交、适配与验收记录保留在 [版本记录](CHANGELOG.md)，不得作为 `0.3.0-rc.1` 原生通过或 Desktop 已激活的证明。应使用与宿主精确匹配的插件版本，不申请版本豁免绕过适配。
+插件版本仍跟随适配基准 `0.3.0-rc.1`，且该基准必须属于受支持版本列表；现在不再要求包版本等于 `engines.dsh` 的整个表达式。`engines.dsh` 与 sandbox peer 使用精确 union `0.3.0-alpha.1 || 0.3.0-rc.1`，Cordis peer 使用 `4.2.0-alpha.4 || 4.2.0`。不使用宽范围代替验证，独立 runner 的 DSH 直接依赖和开发 app-boot 仍固定为 rc.1，SDK 仍为 `1.0.1`。准确矩阵、排除列表和新增版本流程见 [兼容性声明](docs/COMPATIBILITY.md)；实际测试结果见 [测试记录](TEST-RESULTS.md)。旧 rc.1 tag 与附件保留，本候选不会自动安装、启用、提交、推送或替换其发布内容。历史 rc.5 / local.5 的验收不能移作当前版本证据，不申请版本豁免绕过适配。
 
 ## 安全与权限语义
 
@@ -50,7 +50,7 @@ pnpm test
 pnpm run pack:plugin
 ```
 
-安装包生成到 `dist/dsh-sandbox-mxc-0.3.0-rc.1.tgz`。项目没有构建步骤：`lib/` 中的 JavaScript 就是直接维护的源码。上述安装依赖、测试和打包命令不会将插件自动安装或启用到任何 DSH profile；安装和启用须由用户明确执行。
+当前工作区候选安装包生成到 `dist/compatibility/dsh-sandbox-mxc-0.3.0-rc.1.tgz`，与原 rc.1 tag 的 `dist/` 附件分开保存。相同文件名或插件版本不代表相同字节；安装前核对目录、来源与 SHA-256。项目没有构建步骤：`lib/` 中的 JavaScript 就是直接维护的源码。上述安装依赖、测试和打包命令不会将插件自动安装或启用到任何 DSH profile；安装和启用须由用户明确执行。
 
 ### Desktop profile
 
@@ -95,7 +95,7 @@ dsh plugin --profile <your-profile> add "github:TechEnergyGH/dsh-sandbox-mxc#mai
 dsh plugin --profile <your-profile> add "github:TechEnergyGH/dsh-sandbox-mxc#v0.3.0-rc.1"
 ```
 
-此形式的前提是维护者已经创建并推送该 tag；不能只在本地创建，也不要假设示例 tag 已存在。选择与宿主 DSH 版本相符的 tag，不用版本豁免绕过兼容性检查。
+此形式的前提是维护者已经推送该 tag。现有 `v0.3.0-rc.1` 指向原始单版本适配提交，不包含本次工作区候选的双版本声明；不要移动旧 tag 来替换内容，也不要用它给 alpha.1 安装当前候选。选择已发布且满足宿主要求的内容，不用版本豁免绕过兼容性检查。
 
 #### GitHub 固定提交 SHA
 
@@ -122,6 +122,17 @@ pnpm run test:integration
 pnpm run test:control
 ```
 
+验证 alpha.1 的真实 Host 公共接口时，另建独立夹具：
+
+```powershell
+python scripts/prepare-host-fixture.py --host-version 0.3.0-alpha.1 --output-dir .compatibility/alpha-host
+Set-Location .compatibility/alpha-host
+pnpm install --ignore-scripts
+pnpm run test:host-compatibility
+```
+
+夹具拒绝覆盖已有输出目录；`.compatibility/` 不提交。该测试只覆盖接口、控制桥、策略与导入，不执行原生 PSEC，也不修改 profile。主仓库的 `pnpm test` 仍是完整源码回归入口。版本矩阵与复现边界见 [兼容性声明](docs/COMPATIBILITY.md)。
+
 - `pnpm test`：源码策略、真实 DSH 接口、bundle 和控制桥回归；不是原生容器验收。
 - `probe`：探测并启动一次原生 MXC 目标，不满足条件则退出失败。
 - 两组集成测试：在新建临时工作区验证文件策略、ACL 前后不变、fd7、退出码与 detached 子进程回收。文件测试还需要第二个挂载卷，以及安装在标准位置的 PowerShell 7。
@@ -136,7 +147,7 @@ Windows sandbox: native MXC/PSEC; no host ACL/integrity-label changes; no ACL fa
 
 确认工作区写入成功、未授权区外写入被拒、只读写入被拒，以及 ACL/完整性标签前后不变。**仅执行完全权限命令不能证明 MXC 已生效。**
 
-按插件和 DSH 精确版本区分的实际测试与验证边界见 [TEST-RESULTS.md](TEST-RESULTS.md)。`0.3.0-rc.1` 的源码回归、原生测试和 Desktop 在线验收必须分别记录；未记录为通过的项目不能视作已完成。GitHub Actions 运行源码回归和归档校验，不能代替原生 PSEC 或真实 Desktop 验收。
+按插件和 DSH 精确版本区分的实际测试与验证边界见 [TEST-RESULTS.md](TEST-RESULTS.md)。alpha.1 已有真实 Host 接口回归，rc.1 有原有源码回归及 Desktop 上线烟雾验证；alpha.1 尚未进行原生或在线验收，不能继承 rc.1 的结果。候选的完整回归总数以测试记录为准。GitHub Actions 运行源码回归和归档校验，不能代替原生 PSEC 或真实 Desktop 验收。
 
 ## 配置
 
@@ -159,7 +170,7 @@ DSH patch 的 `name` 是匹配断言，不是重命名；不能只改原条目�
 
 - 不恢复旧后端遗留的 Low 标签/ACE；恢复权限需要单独检查并明确授权。
 - 某些 DLL、构建工具、注册表/UI 或命名管道操作仍可能不兼容；没有注入全局 Node API shim，也不偷偷把失败目标移到宿主执行。
-- 未在真实 Cargo/Bun/Tauri 项目中验证完整构建；未验证其他 DSH、Windows 或 ARM64 组合。
+- 未在真实 Cargo/Bun/Tauri 项目中验证完整构建；未验证声明之外的 DSH、Windows 或 ARM64 组合。Host 接口相同不代表其原生进程行为完全相同。
 - 目标执行后的控制 drain、Job 或临时目录清理失败也可能返回基础设施错误；**不代表目标未执行，有副作用的命令不能自动重复。**
 - fd7 使用 Windows `overlapped` 双向控制管道；自行调用 runner 的程序不能用同步 `pipe` 代替。
 
@@ -171,6 +182,7 @@ DSH patch 的 `name` 是匹配断言，不是重命名；不能只改原条目�
 - `tests/`：源码回归。
 - `scripts/`：原生集成测试、归档与发布验证。
 - [架构与安全边界](docs/ARCHITECTURE.md)
+- [精确兼容矩阵与验证边界](docs/COMPATIBILITY.md)
 - [打包与 GitHub 发布](docs/PUBLISHING.md)
 - [贡献说明](CONTRIBUTING.md) / [安全报告](SECURITY.md)
 - [版本记录](CHANGELOG.md)

@@ -11,6 +11,8 @@ import Provider, { MxcSandboxProvider, MxcUnsupportedPolicyError } from '../lib/
 import { confinedArgv, FAILURE_EXIT, FAILURE_SIGNATURE } from '../lib/policy.js';
 
 const DSH_VERSION = '0.3.0-rc.1';
+const SUPPORTED_DSH = ['0.3.0-alpha.1', DSH_VERSION];
+const DSH_RANGE = SUPPORTED_DSH.join(' || ');
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 // These are seam regressions, not native PSEC capability tests. They neither
@@ -57,18 +59,20 @@ test('unsupported modes use the local HarnessError without the removed sandbox e
     && rejected.code === 'SANDBOX_UNSUPPORTED_POLICY');
 });
 
-test('the real DSH version gate accepts only the reviewed 0.3.0-rc.1 runtime', () => {
-  assert.equal(manifest.engines.dsh, DSH_VERSION);
+test('the real DSH version gate accepts only the verified Host versions', () => {
+  assert.equal(manifest.engines.dsh, DSH_RANGE);
   assert.equal(manifest.version, DSH_VERSION);
-  assert.equal(evaluatePluginCompatibility(manifest, {}, DSH_VERSION), undefined);
+  for (const runtimeVersion of SUPPORTED_DSH) {
+    assert.equal(evaluatePluginCompatibility(manifest, {}, runtimeVersion), undefined, runtimeVersion);
+  }
 
-  for (const runtimeVersion of ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.3.0-alpha.1', '0.3.0-rc.2', '0.3.0']) {
+  for (const runtimeVersion of ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.2', '0.3.0', '0.3.1', '0.4.0']) {
     const issue = evaluatePluginCompatibility(manifest, {}, runtimeVersion);
-    assert.ok(issue, `the 0.3.0-rc.1-only manifest must reject ${runtimeVersion} without an exemption`);
+    assert.ok(issue, `unverified ${runtimeVersion} must be rejected without an exemption`);
     assert.equal(issue.name, manifest.name);
     assert.equal(issue.version, manifest.version);
     assert.equal(issue.runtimeVersion, runtimeVersion);
-    assert.deepEqual(issue.requirements, { 'engines.dsh': DSH_VERSION });
+    assert.deepEqual(issue.requirements, { 'engines.dsh': DSH_RANGE });
     assert.equal(issue.exempted, false);
   }
 });
@@ -86,8 +90,9 @@ test('0.3.0-rc.1 rejects the previous rc.5 manifest rather than silently grantin
   assert.equal(issue.exempted, false);
 });
 
-test('DSH manifest pins and the installed seam packages all target 0.3.0-rc.1', () => {
-  for (const group of ['dependencies', 'peerDependencies', 'devDependencies']) {
+test('runner and development dependencies stay pinned while Host peers use the verified list', () => {
+  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-sandbox'], DSH_RANGE);
+  for (const group of ['dependencies', 'devDependencies']) {
     for (const [name, version] of Object.entries(manifest[group] ?? {})) {
       if (name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')) {
         assert.equal(version, DSH_VERSION, `${group}.${name}`);
@@ -160,7 +165,7 @@ test('MXC metadata permits runner-failure precedence over denial-like stderr', (
 });
 
 test('target Cordis and schema versions match the host dependency family', () => {
-  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '~4.2.0');
+  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '4.2.0-alpha.4 || 4.2.0');
   assert.equal(manifest.dependencies['@deepseek-ai/schemastery'], '~3.20.0');
   assert.equal(manifest.engines.node, '^24.22.3 || >=26.13.1');
   for (const [name, major, minor] of [['cordis', 4, 2], ['schemastery', 3, 20]]) {

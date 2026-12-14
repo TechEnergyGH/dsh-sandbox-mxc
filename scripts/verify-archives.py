@@ -4,14 +4,18 @@ from zipfile import ZipFile
 import tarfile
 import json
 import hashlib
+import argparse
 from importlib.util import spec_from_file_location, module_from_spec
 
 root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output-dir', default='dist/compatibility', help='Archive directory relative to the source root')
+args = parser.parse_args()
 expected = json.loads((root / 'package.json').read_text(encoding='utf-8'))
 assert expected['name'] == 'dsh-sandbox-mxc'
 version = expected['version']
 assert '/' not in version and '\\' not in version
-out = root / 'dist'
+out = root / args.output_dir
 tgz = out / f'dsh-sandbox-mxc-{version}.tgz'
 source = out / f'dsh-sandbox-mxc-{version}-source.zip'
 allowed = set(expected['files']) | {'package.json'}
@@ -44,17 +48,17 @@ with tarfile.open(tgz, 'r:gz') as archive:
     manifest = json.load(archive.extractfile('package/package.json'))
     assert manifest == expected, 'packed manifest must preserve source fields'
     assert manifest['private'] is True
-    assert manifest['engines']['dsh'] == '0.3.0-rc.1'
-    assert manifest['version'] == manifest['engines']['dsh'], 'plugin version must follow the reviewed DSH version'
+    assert manifest['engines']['dsh'] == '0.3.0-alpha.1 || 0.3.0-rc.1'
+    assert manifest['version'] == '0.3.0-rc.1', 'plugin identity stays aligned with the baseline DSH version'
     assert manifest['engines']['node'] == '^24.22.3 || >=26.13.1'
-    for section in ['dependencies', 'peerDependencies', 'devDependencies']:
+    for section in ['dependencies', 'devDependencies']:
         for name, pin in manifest.get(section, {}).items():
             if name.startswith('@deepseek-ai/dsh-'):
                 assert pin == '0.3.0-rc.1', (name, pin)
     assert manifest['dependencies']['@microsoft/mxc-sdk'] == '1.0.1'
-    assert manifest['peerDependencies']['@deepseek-ai/cordis'] == '~4.2.0'
+    assert manifest['peerDependencies']['@deepseek-ai/cordis'] == '4.2.0-alpha.4 || 4.2.0'
     assert manifest['dependencies']['@deepseek-ai/schemastery'] == '~3.20.0'
-    assert manifest['peerDependencies']['@deepseek-ai/dsh-sandbox'] == version
+    assert manifest['peerDependencies']['@deepseek-ai/dsh-sandbox'] == manifest['engines']['dsh']
     for name in ['dsh-error', 'dsh-subprocess', 'dsh-win32-process']:
         assert manifest['dependencies']['@deepseek-ai/' + name] == version
 

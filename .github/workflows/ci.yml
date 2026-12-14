@@ -36,9 +36,31 @@ jobs:
         run: |
           pnpm run pack:plugin
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/pack-source.py
+          python scripts/pack-source.py --output-dir dist/compatibility
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/verify-archives.py
+          python scripts/verify-archives.py --output-dir dist/compatibility
           exit $LASTEXITCODE
       # Native PSEC availability and real Desktop activation are manual gates.
       # Do not run or claim native integration tests on an unqualified CI host.
+
+  alpha-host-tests:
+    name: Windows / verified alpha Host interfaces (not native PSEC)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.5
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Prepare exact alpha Host fixture
+        run: python scripts/prepare-host-fixture.py --host-version 0.3.0-alpha.1 --output-dir .compatibility/alpha-host
+      - name: Install exact alpha dependency family without lifecycle scripts
+        working-directory: .compatibility/alpha-host
+        run: pnpm install --ignore-scripts
+      - name: Verify actual alpha Host identity and MXC interfaces
+        working-directory: .compatibility/alpha-host
+        run: pnpm run test:host-compatibility

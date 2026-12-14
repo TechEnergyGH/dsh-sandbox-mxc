@@ -51,11 +51,11 @@ test('repository stays private to npm and exposes reproducible release commands'
   for (const identity of exceptions) {
     assert.match(identity, /^@deepseek-ai\/dsh-[\w-]+@0\.3\.0-rc\.1$/, identity);
   }
-  for (const name of ['test:control', 'pack:plugin', 'pack:source', 'verify:release']) {
+  for (const name of ['test:control', 'test:host-compatibility', 'pack:plugin', 'pack:source', 'verify:release']) {
     assert.equal(typeof manifest.scripts[name], 'string', name);
   }
   const ignore = readFileSync(join(root, '.gitignore'), 'utf8');
-  for (const entry of ['node_modules/', 'dist/', 'integration-result.json', 'control-integration-result.json', 'scripts/inspect-runtime.mjs']) {
+  for (const entry of ['node_modules/', 'dist/', '.compatibility/', 'integration-result.json', 'control-integration-result.json', 'scripts/inspect-runtime.mjs']) {
     assert.ok(ignore.split(/\r?\n/).includes(entry), entry);
   }
 });

@@ -1,6 +1,39 @@
 # 本机验证记录
 
-## 0.3.0-rc.1 适配 — 2026-12-14
+## 已验证公共接口的精确版本列表 — 2026-12-14
+
+本次将 Host 兼容声明限定为 `0.3.0-alpha.1 || 0.3.0-rc.1`，不是整个 0.3 系列。插件包身份仍以 `0.3.0-rc.1` 为基准；该基准属于支持列表，但不再要求 `version` 与整个 `engines.dsh` 表达式字符串相等。sandbox peer 同样使用上述精确列表，Cordis peer 为 `4.2.0-alpha.4 || 4.2.0`。
+
+### 候选版本与接口审查
+
+- 查询 npm 精确发布记录时，0.3 系列只有 `0.3.0-alpha.1` 与 `0.3.0-rc.1`；不将未发布/未验证的 alpha.2、rc.0、rc.2、正式 0.3.0、0.3.1 或 0.4.x 加入声明，也不凭版本大小推断兼容。
+- 比较两个精确 GitHub tag：十二个相关文件中十一个字节相同，覆盖 sandbox confine/describe/roots/diagnostics、fd7 控制协议、Win32 exports/FFI/errors、HarnessError 与 Cordis service/registry/fiber；base sandbox 的 id/name 也一致，未发现这些公共接入接口变化。
+- Win32 `process.ts` 的 Job flags 从 `KILL_ON_JOB_CLOSE` 变为 `KILL_ON_JOB_CLOSE | BREAKAWAY_OK`，公开签名未变但原生行为不能视为全同。独立 runner 的 error/subprocess/win32-process 直接依赖继续固定 rc.1，以保留自有闭包，不随 alpha Host 切换到旧 Win32 实现。schema 仍为 `~3.20.0`，SDK 仍为 `1.0.1`。
+- 兼容矩阵、来源和后续加版本标准见 [COMPATIBILITY.md](docs/COMPATIBILITY.md)。只放宽 engines 不足以完成适配；Host peer、依赖身份、配置校验和执行协议均要实际验证。
+
+### 实际候选回归结果
+
+全部使用 Standalone Node **24.22.3**、pnpm **11.28.5**，禁用安装脚本，不修改 profile：
+
+| 组合 | 实际依赖身份 | 结果 |
+| --- | --- | --- |
+| 当前 rc.1 完整源码 | sandbox/app-boot `0.3.0-rc.1`，Cordis `4.2.0`，Loader/Include/Group `1.2.0` | **47 通过、0 失败、0 跳过** |
+| alpha.1 隔离 Host | sandbox/app-boot `0.3.0-alpha.1`，Cordis `4.2.0-alpha.4`，Loader/Include/Group `1.2.0-alpha.4` | **28 通过、0 失败、0 跳过** |
+
+alpha 测试先在调查夹具通过，再由正式 `prepare-host-fixture.py` 生成新的夹具，以最终声明与正式 Host 兼容测试重新通过。测试明确断言真实 alpha Host 身份，不能用默认解析的稳定 Cordis/Loader 替代；两组合均覆盖真实服务配置校验与挂载/卸载、未知描述和取消、组合补丁、精确门禁、runner 分类、控制桥、逐调用根策略和独立 runner 导入。
+
+初次完整 rc 测试为 46 通过 / 1 失败：新测试错误假定根目录可以直接解析 app-boot 的 Loader peers，报 `ERR_MODULE_NOT_FOUND`。修正为从实际 app-boot 依赖位置解析 Loader/Include/Group 后，两组最终测试如上全部通过；不是忽略或跳过该失败。安装命令已输出 Done 后的残留 pnpm 宿主被回收，不重复安装；最终以实际包身份和测试结果确认。
+
+### 原生、在线与发布边界
+
+- 原始已安装 rc.1 包在 Desktop 重启后已确认 `sandbox-mxc` active、默认 sandbox disabled；当前 workspace-write 烟雾测试的工作区读写、区外写入拒绝、区外文件未创建及工作区 ACL 不变通过，测试目录已清理，未请求完全权限。这是原始 rc.1 部署证据，不代表全部 native fd7/Job 集成通过。
+- alpha.1 只完成公共接口/桥/策略/导入回归，**未执行原生 PSEC 或真实 alpha Desktop 在线验收**；不继承 rc.1 的在线结果。精确列表是上述验证层次的声明，不承诺所有原生场景。
+- 本次新候选未安装到当前 profile，也不授予版本豁免、不改变权限、不修改 ACL、不引入非受限回退。
+- 现有 `v0.3.0-rc.1` 标签、原 `dist/` 的单版本安装包与源码 ZIP 保留。新工作区候选输出 `dist/compatibility/`，由归档校验器检查清单、源码字节、精确列表、固定 runner 依赖和 SHA-256；不等于原标签内容，不自动提交、移动标签或推送。
+
+以下章节保留先前单版本适配和原生失败的历史记录，不被当前接口回归结果改写。
+
+## 历史：0.3.0-rc.1 单版本适配 — 2026-12-14
 
 当前插件满足 `version === engines.dsh === 0.3.0-rc.1`。所有 DSH peer、独立 runner 直接依赖和 app-boot 开发依赖均固定到同号版本；Cordis 为 `~4.2.0`，schemastery 为 `~3.20.0`，Microsoft MXC SDK 保持 `1.0.1`。Node requirement 与目标 DSH 发布包一致：`^24.22.3 || >=26.13.1`。
 

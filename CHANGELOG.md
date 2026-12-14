@@ -1,6 +1,14 @@
 # 版本记录
 
-## 0.3.0-rc.1 — 未发布
+## 工作区兼容性候选 — 未提交、未发布
+
+- 插件基准版本仍为 `0.3.0-rc.1`；`engines.dsh` 与 sandbox peer 仅声明精确 union `0.3.0-alpha.1 || 0.3.0-rc.1`，Cordis peer 仅声明 `4.2.0-alpha.4 || 4.2.0`。不放行未经验证的 alpha.2、rc.2、稳定版或未来补丁版本。
+- 独立 runner 的 DSH 直接依赖与开发 app-boot 仍固定为 `0.3.0-rc.1`；schema、SDK 与 Node 约束不变。包版本等于适配基准且属于受支持列表，不再与整个 engines 表达式做字符串相等比较。
+- 已验证 alpha.1 的真实 Host 依赖接口；rc.1 原有回归及 Desktop 烟雾验证保留。候选完整结果以 [测试记录](TEST-RESULTS.md) 为准，alpha.1 未做原生或在线验收。
+- 公共 API 审查不能推出原生行为全同：Win32 Job 创建 flags 有变化；固定 runner 的 rc.1 依赖闭包不随 Host alpha 实现切换。详细矩阵见 [兼容性声明](docs/COMPATIBILITY.md)。
+- 新夹具与候选归档分别写入 `.compatibility/` 与 `dist/compatibility/`；保留旧 tag 与原 `dist/` 附件，不移动 tag，不自动提交、推送、安装或启用。
+
+## 0.3.0-rc.1 — 原始单版本基准
 
 - 将适配目标与插件身份更新为 `version === engines.dsh === 0.3.0-rc.1`；全部 DSH pins 同号，Cordis `~4.2.0`、schemastery `~3.20.0`，Microsoft MXC SDK 保持 `1.0.1`。
 - Node.js requirement 更新为 `^24.22.3 || >=26.13.1`；Windows 源码回归 CI 使用 Node `24.22.3` / `26.13.1` 矩阵，保留锁文件安装及 `--ignore-scripts` 策略。

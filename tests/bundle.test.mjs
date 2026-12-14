@@ -36,10 +36,10 @@ test('removing the bundle restores original sandbox without touching permission 
 });
 test('manifest pins reviewed 0.3.0-rc.1 DSH dependencies and SDK and packages the bundle patch',()=>{
   const manifest=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
-  assert.equal(manifest.version,manifest.engines.dsh);
+  assert.equal(manifest.version,'0.3.0-rc.1');
   assert.equal(manifest.engines.node,'^24.22.3 || >=26.13.1');
-  assert.equal(manifest.engines.dsh,'0.3.0-rc.1');
-  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-sandbox'],'0.3.0-rc.1');
+  assert.equal(manifest.engines.dsh,'0.3.0-alpha.1 || 0.3.0-rc.1');
+  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-sandbox'],manifest.engines.dsh);
   assert.equal(manifest.dependencies['@deepseek-ai/dsh-error'],'0.3.0-rc.1');
   assert.equal(manifest.devDependencies['@deepseek-ai/dsh-app-boot'],'0.3.0-rc.1');
   assert.equal(manifest.dependencies['@microsoft/mxc-sdk'],'1.0.1');
