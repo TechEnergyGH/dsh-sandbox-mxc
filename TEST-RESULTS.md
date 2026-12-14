@@ -1,5 +1,41 @@
 # 本机验证记录
 
+## 0.3.0-rc.1 适配 — 2026-12-14
+
+当前插件满足 `version === engines.dsh === 0.3.0-rc.1`。所有 DSH peer、独立 runner 直接依赖和 app-boot 开发依赖均固定到同号版本；Cordis 为 `~4.2.0`，schemastery 为 `~3.20.0`，Microsoft MXC SDK 保持 `1.0.1`。Node requirement 与目标 DSH 发布包一致：`^24.22.3 || >=26.13.1`。
+
+### 精确目标审查
+
+- 使用 [DSH 发布 tag](https://github.com/deepseek-ai/deepseek-harness/tree/dsh-v0.3.0-rc.1) 的源码与 npm 精确版本发布清单，不用当前旧 Desktop 代替目标。目标 tree 为 `bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`。
+- 新版保留 `confine`、逐调用 `workspaceRoot` / `additionalWritableRoots`、fd7 控制协议和 runner 使用的 Win32 导出；无需修改 `lib/` 核心执行代码。`writeBytes` 属于 filesystem provider，不是 MXC provider 的方法。
+- 新增 `describe()` 继承基类的未知状态和取消检查，不启动探测，也不把 MXC 伪报成内置 `windows-acl`。
+- 新版 base bundle 仍使用 `sandbox` / `@deepseek-ai/dsh-sandbox-local`。现有 disable + insert 补丁保留，权限、审批和额外授权不被改写。
+- 核对 rc.5 起点至目标的相关升级指南：bundle row package selection、Cordis emit 聚合错误、工作树归档和 working-directory-context；MXC 无需额外接管这些 Host 功能，也不自动扩大工作树外写权限。
+
+### 实际源码回归
+
+使用官方 SHA-256 校验通过的 Standalone Node **24.22.3**、pnpm **11.28.5** 和仓库实际安装的 **0.3.0-rc.1** 依赖执行标准 Node test：**41 通过、0 失败、0 跳过**。
+
+新增回归包括：真实 Cordis 4.2 配置校验、service 挂载和卸载；只接受精确目标并拒绝旧 rc.5、后续 rc 和稳定版；目标 Cordis / schema 身份；无探测的 `describe()` 和取消；切换 workspace 及工作树外 Git 元数据显式授权不泄漏到后续调用。原有 fd7 桥、最终数据、全 DWORD 退出码、策略和独立 runner 导入测试继续通过。控制桥源码测试不等于原生 PSEC 验收。
+
+安装禁用全部 lifecycle/build scripts。首次安装因无 TTY 的 modules 重建确认而中止；随后在当前仓库以 CI 非交互模式安装，pnpm 输出完成并生成新版锁文件，实际依赖验证和回归通过。安装命令宿主未自行退出，完成后已回收，不将回收产生的中断当作依赖解析失败。
+
+### 原生探测与部署边界
+
+本次原生验收**未通过**，不能继承旧 rc.5/local.5 原生结果：
+
+1. 当前 `workspace-write` 会话的外层 MXC 执行器无法创建 PSEC，返回 `HRESULT 0x800706D9`；工具明确报告命令未执行。因此这次不是新版 runner 的实际探测结果。
+2. 经审批在外层沙箱之外重试同一命令后，新版 runner 在 `mkdtemp` 创建宿主临时目录时返回 `EPERM` / 127，尚未启动原生目标。没有修改临时目录 ACL、系统服务或选择不受限目标来掩盖错误。
+3. 未执行新版原生文件策略、fd7/Job 集成、peer-free 安装后的原生验收、真实新版 Desktop 在线激活、GitHub 安装或 Cargo/Bun/Tauri 完整构建。需要在可创建私有临时目录且能启动 PSEC 的正常宿主上按 [README](README.md) 分别验收。
+
+当前 Desktop/profile 不因本次源码适配而升级或重新安装。无版本豁免、无 ACL/Low 修改、无非受限回退；`enforcement` 保持 `partial`。
+
+### 发布归档
+
+本版本安装包为 `dsh-sandbox-mxc-0.3.0-rc.1.tgz`，源码归档为 `dsh-sandbox-mxc-0.3.0-rc.1-source.zip`。归档校验器要求源码字节、清单、路径安全、同号 DSH pins、Node / Cordis / schema 约束和独立 runner 直接依赖闭包一致；其输出提供实际 SHA-256，不在归档内嵌入自身哈希。发布步骤见 [发布说明](docs/PUBLISHING.md)。打包不等于原生或在线验收，不会提交、创建 tag、推送远程或安装 profile。
+
+以下记录属于旧版本历史，不作为当前版本通过证据。
+
 ## 0.2.2-rc.5 版本同号调整 — 2026-11-19
 
 当前源码包版本改为 `0.2.2-rc.5`，与 `engines.dsh` 的精确适配版本一致；此前的 `0.2.0-local.5` 及其原生验收记录保留在下面的历史章节。此调整不修改 `lib/` 运行时代码、DSH 依赖、锁文件或 Microsoft MXC SDK `1.0.1`。

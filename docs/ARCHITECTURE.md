@@ -23,13 +23,17 @@ DSH 消费方（逐调用权限策略）
 | `lib/control.js` | 经过认证的 loopback fd7 控制桥、目标启动确认、最终数据 drain |
 | `lib/win32.js` | Windows 命令行参数转义 |
 
-## rc.5 适配边界
+## 0.3.0-rc.1 适配边界
 
-当前插件包版本为 `0.2.2-rc.5`，精确面向同版本 DSH，版本号跟随适配的 DSH 版本。历史 `0.2.0-local.5` 适配时已经将 engine、peer、独立 runner 直接依赖及开发依赖固定到 rc.5；本次包版本更名不改变这些声明、原生运行逻辑或 Microsoft MXC SDK `1.0.1`。旧 local.5 提交和验证记录仍保留；新发行标签使用 `v0.2.2-rc.5`，旧命名的本地标签移除；更名不代表新包版本已独立重测原生行为。独立 runner 必须自己声明运行时依赖闭包，不能仅凭 Host provider 能导入就认定子进程依赖完整。
+当前目标为 `version === engines.dsh === 0.3.0-rc.1`，所有 DSH peer、独立 runner 直接依赖及开发依赖精确固定到同号版本。Cordis 使用 `~4.2.0`，schemastery 使用 `~3.20.0`，Node.js 要求 `^24.22.3 || >=26.13.1`；Microsoft MXC SDK 仍固定为 `1.0.1`。独立 runner 必须自己声明运行时依赖闭包，不能仅凭 Host provider 能导入就认定子进程依赖完整。
 
-历史 local.5 适配审查中，rc.3 与 rc.5 的 sandbox、error、subprocess、win32-process、app-boot 五个核心包共 39 个实现源码逐字节一致，未发现这些接口需要核心运行逻辑迁移。但源码一致不能证明传递依赖、原生 ABI、文件策略或进程清理行为完全兼容。按新版实际回归、原生集成和在线激活分别验收，结果见 [测试记录](../TEST-RESULTS.md)；旧版 rc.3 的 34 项源码回归通过不自动延续到 rc.5。
+`confine(argv, policy, signal?)` 继续承接逐调用策略。新版增加 `describe()` 状态描述接口；MXC 不能为了适配显示而伪报 `windows-acl`。当接口无法如实表达 MXC backend 时，保持未知描述，不为状态查询启动原生探测、准备宿主状态或改动权限；执行结果仍如实携带 `enforcement: partial`。文件系统新增的 `writeBytes` 由对应 filesystem provider 处理，不是 MXC `SandboxProvider` 的新增方法。
 
-安装、启用及 profile 重载/重启必须由用户明确执行，不是构建或测试的副作用。旧版 `local.4` 的 rc.3 engine 声明会被 rc.5 的正常版本门禁拒绝，不使用版本豁免绕过这一边界。
+新版会话 cwd 和工作树操作的可写范围仍由调用侧传入的 `workspaceRoot` / `additionalWritableRoots` 决定。插件不根据 Git 目录、缓存路径或 cwd 自行追加授权，不自动扩大工作树外的写入范围；有关场景必须独立验收。
+
+历史 `0.2.2-rc.5` / `0.2.0-local.5` 的提交、接口比较和测试记录保留，但不证明新版的传递依赖、原生 ABI、文件策略或进程清理行为已通过。新版源码回归、原生集成和在线激活分别记录；全部测试结果以 [测试记录](../TEST-RESULTS.md) 为准。
+
+安装、启用及 profile 重载/重启必须由用户明确执行，不是构建或测试的副作用。版本声明不匹配应重新适配，不使用版本豁免绕过这一边界；本说明不承诺安装、启用、提交或发布已经发生。
 
 ## 不可放宽的约束
 
@@ -59,8 +63,8 @@ DSH fd7 双向管道通过宿主 loopback TCP 桥连接到容器内 bootstrap，
 
 - 允许广泛宿主读取和网络访问，不治理机密读取或网络外传。
 - 不保证硬链接别名安全，不承诺所有 Win32/注册表/DLL/命名管道工具兼容。
-- 历史 rc.3 验证包括前台完成后的 detached 回收，不等同于 rc.5 已通过原生测试，也不等同于已完成宿主崩溃、runner 崩溃等所有生命周期组合的原生验证。
+- 历史版本的 detached 回收等测试只属于 [测试记录](../TEST-RESULTS.md) 中的精确组合，不证明 `0.3.0-rc.1` 或宿主崩溃、runner 崩溃等所有生命周期组合已通过原生验证。
 - 没有注入 Node 子进程 API shim，也没有将受限目标移到宿主执行。
-- Windows x64 / DSH rc.3 的历史本机结果不能推广到当前 rc.5、其他系统或架构；当前版本的已验证组合以测试记录为准。
+- Windows x64 / DSH rc.3、rc.5 或 local.5 的历史本机结果不能推广到当前 `0.3.0-rc.1`、其他系统或架构；当前版本的已验证组合只以 [测试记录](../TEST-RESULTS.md) 为准。
 
 详细本机验证见 [测试记录](../TEST-RESULTS.md)，来源和许可证见 [NOTICE](../NOTICE.md)。

@@ -33,6 +33,24 @@ test('passes policy additionalWritableRoots and caches only successful probe',as
   await provider.confine(['node.exe'],{mode:'read-only',workspaceRoot:workspace,additionalWritableRoots:[extra]});
   assert.equal(probes(),1);
 });
+test('workspace changes use the current call policy, not the cached probe workspace',async()=>{
+  const {provider,probes}=setup();
+  await provider.confine(['node.exe'],{mode:'workspace-write',workspaceRoot:workspace});
+  const result=await provider.confine(['node.exe'],{mode:'workspace-write',workspaceRoot:extra});
+  assert.deepEqual(JSON.parse(result.argv[2]).roots,[extra]);
+  assert.equal(probes(),1);
+  const readOnly=await provider.confine(['node.exe'],{mode:'read-only',workspaceRoot:extra,additionalWritableRoots:[workspace]});
+  assert.deepEqual(JSON.parse(readOnly.argv[2]).roots,[extra]);
+});
+test('worktree and Git metadata outside the workspace need an explicit current-call grant',async()=>{
+  const {provider}=setup();
+  const withoutGrant=await provider.confine(['git.exe','status'],{mode:'workspace-write',workspaceRoot:extra});
+  assert.deepEqual(JSON.parse(withoutGrant.argv[2]).roots,[extra]);
+  const withGrant=await provider.confine(['git.exe','commit'],{mode:'workspace-write',workspaceRoot:extra,additionalWritableRoots:[workspace]});
+  assert.deepEqual(JSON.parse(withGrant.argv[2]).roots,[extra,workspace]);
+  const subsequent=await provider.confine(['git.exe','status'],{mode:'workspace-write',workspaceRoot:extra});
+  assert.deepEqual(JSON.parse(subsequent.argv[2]).roots,[extra]);
+});
 test('unavailable, failed and timeout probes all fail closed',async()=>{
   for(const status of [78,1,127,null]) {
     const {provider}=setup(status);

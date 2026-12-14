@@ -10,7 +10,7 @@ import * as win32 from '@deepseek-ai/dsh-win32-process';
 import Provider, { MxcSandboxProvider, MxcUnsupportedPolicyError } from '../lib/index.js';
 import { confinedArgv, FAILURE_EXIT, FAILURE_SIGNATURE } from '../lib/policy.js';
 
-const DSH_VERSION = '0.2.2-rc.5';
+const DSH_VERSION = '0.3.0-rc.1';
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 // These are seam regressions, not native PSEC capability tests. They neither
@@ -21,10 +21,26 @@ function mxcMetadata() {
   });
 }
 
-test('rc.5 imports the real MXC provider and preserves SandboxProvider inheritance', () => {
+test('0.3.0-rc.1 imports the real MXC provider and preserves SandboxProvider inheritance', () => {
   assert.equal(Provider, MxcSandboxProvider);
   assert.ok(Provider.prototype instanceof SandboxProvider);
   assert.ok(new Provider(new Context()) instanceof SandboxProvider);
+});
+
+test('Cordis 4.2 mounts and disposes the real MXC service without probing', async () => {
+  const ctx = new Context();
+  const fiber = ctx.plugin(Provider, { probeTimeoutMs: 12345 });
+  try {
+    await fiber;
+    const provider = ctx.get('sandbox');
+    assert.ok(provider instanceof Provider);
+    assert.equal(provider.probeTimeoutMs, 12345);
+    assert.equal(provider.available, false);
+    assert.equal(await provider.describe(), undefined);
+  } finally {
+    await fiber.dispose();
+  }
+  assert.equal(ctx.get('sandbox'), undefined);
 });
 
 test('unsupported modes use the local HarnessError without the removed sandbox export', async () => {
@@ -41,14 +57,14 @@ test('unsupported modes use the local HarnessError without the removed sandbox e
     && rejected.code === 'SANDBOX_UNSUPPORTED_POLICY');
 });
 
-test('the real DSH version gate accepts only the reviewed rc.5 runtime', () => {
+test('the real DSH version gate accepts only the reviewed 0.3.0-rc.1 runtime', () => {
   assert.equal(manifest.engines.dsh, DSH_VERSION);
   assert.equal(manifest.version, DSH_VERSION);
   assert.equal(evaluatePluginCompatibility(manifest, {}, DSH_VERSION), undefined);
 
-  for (const runtimeVersion of ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.6', '0.2.2']) {
+  for (const runtimeVersion of ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.3.0-alpha.1', '0.3.0-rc.2', '0.3.0']) {
     const issue = evaluatePluginCompatibility(manifest, {}, runtimeVersion);
-    assert.ok(issue, `the rc.5-only manifest must reject ${runtimeVersion} without an exemption`);
+    assert.ok(issue, `the 0.3.0-rc.1-only manifest must reject ${runtimeVersion} without an exemption`);
     assert.equal(issue.name, manifest.name);
     assert.equal(issue.version, manifest.version);
     assert.equal(issue.runtimeVersion, runtimeVersion);
@@ -57,20 +73,20 @@ test('the real DSH version gate accepts only the reviewed rc.5 runtime', () => {
   }
 });
 
-test('rc.5 rejects the previous local.4 manifest rather than silently granting an exemption', () => {
+test('0.3.0-rc.1 rejects the previous rc.5 manifest rather than silently granting an exemption', () => {
   const previous = {
-    ...manifest, version: '0.2.0-local.4',
-    engines: { ...manifest.engines, dsh: '0.2.2-rc.3' },
+    ...manifest, version: '0.2.2-rc.5',
+    engines: { ...manifest.engines, dsh: '0.2.2-rc.5' },
   };
   const issue = evaluatePluginCompatibility(previous, {}, DSH_VERSION);
   assert.equal(issue.name, manifest.name);
   assert.equal(issue.version, previous.version);
   assert.equal(issue.runtimeVersion, DSH_VERSION);
-  assert.deepEqual(issue.requirements, { 'engines.dsh': '0.2.2-rc.3' });
+  assert.deepEqual(issue.requirements, { 'engines.dsh': '0.2.2-rc.5' });
   assert.equal(issue.exempted, false);
 });
 
-test('DSH manifest pins and the installed seam packages all target rc.5', () => {
+test('DSH manifest pins and the installed seam packages all target 0.3.0-rc.1', () => {
   for (const group of ['dependencies', 'peerDependencies', 'devDependencies']) {
     for (const [name, version] of Object.entries(manifest[group] ?? {})) {
       if (name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')) {
@@ -88,7 +104,7 @@ test('DSH manifest pins and the installed seam packages all target rc.5', () => 
   }
 });
 
-test('the regenerated lockfile contains only reviewed rc.5 DSH package identities', () => {
+test('the regenerated lockfile contains only reviewed 0.3.0-rc.1 DSH package identities', () => {
   const lockfile = readFileSync(new URL('../pnpm-lock.yaml', import.meta.url), 'utf8');
   const identities = [...lockfile.matchAll(/@deepseek-ai\/dsh-[\w-]+@(\d+\.\d+\.\d+(?:-[\w.]+)?)/g)];
   assert.ok(identities.length > 0, 'lockfile must resolve real DSH package identities');
@@ -100,7 +116,7 @@ test('the regenerated lockfile contains only reviewed rc.5 DSH package identitie
   }
 });
 
-test('rc.5 retains the six native runner exports and inherited fd7 contract', () => {
+test('0.3.0-rc.1 retains the six native runner exports and inherited fd7 contract', () => {
   for (const name of [
     'closeHandleChecked', 'isJobEmpty', 'loadWin32ProcessBindings',
     'pollProcessExit', 'spawnCurrentTokenJobProcess', 'terminateJob',
@@ -112,7 +128,7 @@ test('rc.5 retains the six native runner exports and inherited fd7 contract', ()
   assert.equal(typeof openInheritedControlChannel, 'function');
 });
 
-test('rc.5 classifier does not conflate target exit 127 with MXC runner failure', () => {
+test('0.3.0-rc.1 classifier does not conflate target exit 127 with MXC runner failure', () => {
   const { runnerFailureRules, denialSignatures } = mxcMetadata();
   for (const stderr of ['', 'target failed', 'permission denied']) {
     assert.equal(classifyRunnerFailure(FAILURE_EXIT, stderr, runnerFailureRules), undefined);
@@ -141,6 +157,28 @@ test('MXC metadata permits runner-failure precedence over denial-like stderr', (
   // metadata composition, not the pwsh executor's complete execution lifecycle.
   const denied = failure === undefined && matchesSignature(FAILURE_EXIT, stderr, denialSignatures);
   assert.equal(denied, false);
+});
+
+test('target Cordis and schema versions match the host dependency family', () => {
+  assert.equal(manifest.peerDependencies['@deepseek-ai/cordis'], '~4.2.0');
+  assert.equal(manifest.dependencies['@deepseek-ai/schemastery'], '~3.20.0');
+  assert.equal(manifest.engines.node, '^24.22.3 || >=26.13.1');
+  for (const [name, major, minor] of [['cordis', 4, 2], ['schemastery', 3, 20]]) {
+    const installed = JSON.parse(readFileSync(new URL(import.meta.resolve(`@deepseek-ai/${name}/package.json`)), 'utf8'));
+    const version = installed.version.split('.').map(Number);
+    assert.equal(version[0], major, name);
+    assert.equal(version[1], minor, name);
+  }
+});
+
+test('describe reports no invented built-in backend and does not probe MXC', async () => {
+  const provider = new Provider(new Context());
+  provider.internals.probe = () => { throw new Error('describe must not probe'); };
+  assert.equal(await provider.describe(), undefined);
+  assert.equal(provider.available, false);
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(provider.describe(controller.signal), error => error.name === 'AbortError');
 });
 
 // Extra-root authorization and read-only write grants are covered by the

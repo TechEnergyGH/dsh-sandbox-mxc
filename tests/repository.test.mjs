@@ -49,7 +49,7 @@ test('repository stays private to npm and exposes reproducible release commands'
   const exceptions = [...policy.matchAll(/^\s*- '([^']+)'$/gm)].map(match => match[1]);
   assert.equal(exceptions.length, 21, 'only the reviewed DSH package family is excluded from the release-age delay');
   for (const identity of exceptions) {
-    assert.match(identity, /^@deepseek-ai\/dsh-[\w-]+@0\.2\.2-rc\.5$/, identity);
+    assert.match(identity, /^@deepseek-ai\/dsh-[\w-]+@0\.3\.0-rc\.1$/, identity);
   }
   for (const name of ['test:control', 'pack:plugin', 'pack:source', 'verify:release']) {
     assert.equal(typeof manifest.scripts[name], 'string', name);

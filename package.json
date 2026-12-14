@@ -1,10 +1,10 @@
 {
   "name": "dsh-sandbox-mxc",
-  "version": "0.2.2-rc.5",
+  "version": "0.3.0-rc.1",
   "private": true,
   "packageManager": "pnpm@11.28.5",
   "type": "module",
-  "description": "Native Windows MXC/PSEC SandboxProvider for DSH 0.2.2-rc.5; no ACL mutation or unconfined fallback.",
+  "description": "Native Windows MXC/PSEC SandboxProvider for DSH 0.3.0-rc.1; no ACL mutation or unconfined fallback.",
   "license": "MIT",
   "main": "./lib/index.js",
   "exports": {
@@ -25,8 +25,8 @@
     "docs"
   ],
   "engines": {
-    "node": ">=24.9.0",
-    "dsh": "0.2.2-rc.5"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "0.3.0-rc.1"
   },
   "os": [
     "win32"
@@ -37,14 +37,14 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-sandbox": "0.2.2-rc.5"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-sandbox": "0.3.0-rc.1"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-error": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-subprocess": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-win32-process": "0.2.2-rc.5",
-    "@deepseek-ai/schemastery": "~3.19.0",
+    "@deepseek-ai/dsh-error": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-subprocess": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-win32-process": "0.3.0-rc.1",
+    "@deepseek-ai/schemastery": "~3.20.0",
     "@microsoft/mxc-sdk": "1.0.1"
   },
   "scripts": {
@@ -57,6 +57,6 @@
     "verify:release": "python scripts/verify-archives.py"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-app-boot": "0.2.2-rc.5"
+    "@deepseek-ai/dsh-app-boot": "0.3.0-rc.1"
   }
 }
