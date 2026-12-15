@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Context } from '@deepseek-ai/cordis';
-import { HarnessError } from '@deepseek-ai/dsh-error';
+import { HarnessError } from '@deepseek-ai/dsh-llm';
 import { SandboxProvider, classifyRunnerFailure, matchesSignature } from '@deepseek-ai/dsh-sandbox';
 import { evaluatePluginCompatibility } from '@deepseek-ai/dsh-app-boot';
 import { SUBPROCESS_CONTROL_FD, SUBPROCESS_CONTROL_ENV, openInheritedControlChannel } from '@deepseek-ai/dsh-subprocess/control';
@@ -10,8 +10,8 @@ import * as win32 from '@deepseek-ai/dsh-win32-process';
 import Provider, { MxcSandboxProvider, MxcUnsupportedPolicyError } from '../lib/index.js';
 import { confinedArgv, FAILURE_EXIT, FAILURE_SIGNATURE } from '../lib/policy.js';
 
-const DSH_VERSION = '0.3.0-rc.1';
-const SUPPORTED_DSH = ['0.3.0-alpha.1', DSH_VERSION];
+const DSH_VERSION = '0.3.0-rc.2';
+const SUPPORTED_DSH = ['0.3.0-alpha.1', '0.3.0-rc.1', DSH_VERSION];
 const DSH_RANGE = SUPPORTED_DSH.join(' || ');
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -23,7 +23,7 @@ function mxcMetadata() {
   });
 }
 
-test('0.3.0-rc.1 imports the real MXC provider and preserves SandboxProvider inheritance', () => {
+test('0.3.0-rc.2 imports the real MXC provider and preserves SandboxProvider inheritance', () => {
   assert.equal(Provider, MxcSandboxProvider);
   assert.ok(Provider.prototype instanceof SandboxProvider);
   assert.ok(new Provider(new Context()) instanceof SandboxProvider);
@@ -45,7 +45,7 @@ test('Cordis 4.2 mounts and disposes the real MXC service without probing', asyn
   assert.equal(ctx.get('sandbox'), undefined);
 });
 
-test('unsupported modes use the local HarnessError without the removed sandbox export', async () => {
+test('unsupported modes preserve Host llm HarnessError identity without the removed sandbox export', async () => {
   const error = new MxcUnsupportedPolicyError('unsupported test policy');
   assert.ok(error instanceof HarnessError);
   assert.equal(error.code, 'SANDBOX_UNSUPPORTED_POLICY');
@@ -66,7 +66,7 @@ test('the real DSH version gate accepts only the verified Host versions', () => 
     assert.equal(evaluatePluginCompatibility(manifest, {}, runtimeVersion), undefined, runtimeVersion);
   }
 
-  for (const runtimeVersion of ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.2', '0.3.0', '0.3.1', '0.4.0']) {
+  for (const runtimeVersion of ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.3', '0.3.0', '0.3.1', '0.4.0']) {
     const issue = evaluatePluginCompatibility(manifest, {}, runtimeVersion);
     assert.ok(issue, `unverified ${runtimeVersion} must be rejected without an exemption`);
     assert.equal(issue.name, manifest.name);
@@ -77,7 +77,7 @@ test('the real DSH version gate accepts only the verified Host versions', () => 
   }
 });
 
-test('0.3.0-rc.1 rejects the previous rc.5 manifest rather than silently granting an exemption', () => {
+test('0.3.0-rc.2 rejects the previous rc.5 manifest rather than silently granting an exemption', () => {
   const previous = {
     ...manifest, version: '0.2.2-rc.5',
     engines: { ...manifest.engines, dsh: '0.2.2-rc.5' },
@@ -92,6 +92,7 @@ test('0.3.0-rc.1 rejects the previous rc.5 manifest rather than silently grantin
 
 test('runner and development dependencies stay pinned while Host peers use the verified list', () => {
   assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-sandbox'], DSH_RANGE);
+  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-llm'], DSH_RANGE);
   for (const group of ['dependencies', 'devDependencies']) {
     for (const [name, version] of Object.entries(manifest[group] ?? {})) {
       if (name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')) {
@@ -103,25 +104,25 @@ test('runner and development dependencies stay pinned while Host peers use the v
 
   // Bare package resolution verifies pnpm's actual dependencies, not an audit
   // download or a sibling checkout. This also checks the runner's own packages.
-  for (const name of ['dsh-sandbox', 'dsh-error', 'dsh-subprocess', 'dsh-win32-process', 'dsh-app-boot']) {
+  for (const name of ['dsh-sandbox', 'dsh-llm', 'dsh-error', 'dsh-subprocess', 'dsh-win32-process', 'dsh-app-boot']) {
     const installed = JSON.parse(readFileSync(new URL(import.meta.resolve(`@deepseek-ai/${name}/package.json`)), 'utf8'));
     assert.equal(installed.version, DSH_VERSION, `installed @deepseek-ai/${name}`);
   }
 });
 
-test('the regenerated lockfile contains only reviewed 0.3.0-rc.1 DSH package identities', () => {
+test('the regenerated lockfile contains only reviewed 0.3.0-rc.2 DSH package identities', () => {
   const lockfile = readFileSync(new URL('../pnpm-lock.yaml', import.meta.url), 'utf8');
   const identities = [...lockfile.matchAll(/@deepseek-ai\/dsh-[\w-]+@(\d+\.\d+\.\d+(?:-[\w.]+)?)/g)];
   assert.ok(identities.length > 0, 'lockfile must resolve real DSH package identities');
   for (const [identity, version] of identities) {
     assert.equal(version, DSH_VERSION, identity);
   }
-  for (const name of ['dsh-sandbox', 'dsh-error', 'dsh-subprocess', 'dsh-win32-process', 'dsh-app-boot']) {
+  for (const name of ['dsh-sandbox', 'dsh-llm', 'dsh-error', 'dsh-subprocess', 'dsh-win32-process', 'dsh-app-boot']) {
     assert.ok(lockfile.includes(`@deepseek-ai/${name}@${DSH_VERSION}`), name);
   }
 });
 
-test('0.3.0-rc.1 retains the six native runner exports and inherited fd7 contract', () => {
+test('0.3.0-rc.2 retains the six native runner exports and inherited fd7 contract', () => {
   for (const name of [
     'closeHandleChecked', 'isJobEmpty', 'loadWin32ProcessBindings',
     'pollProcessExit', 'spawnCurrentTokenJobProcess', 'terminateJob',
@@ -133,7 +134,7 @@ test('0.3.0-rc.1 retains the six native runner exports and inherited fd7 contrac
   assert.equal(typeof openInheritedControlChannel, 'function');
 });
 
-test('0.3.0-rc.1 classifier does not conflate target exit 127 with MXC runner failure', () => {
+test('0.3.0-rc.2 classifier does not conflate target exit 127 with MXC runner failure', () => {
   const { runnerFailureRules, denialSignatures } = mxcMetadata();
   for (const stderr of ['', 'target failed', 'permission denied']) {
     assert.equal(classifyRunnerFailure(FAILURE_EXIT, stderr, runnerFailureRules), undefined);

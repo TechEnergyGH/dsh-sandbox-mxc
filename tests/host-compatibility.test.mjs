@@ -4,14 +4,16 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { Context } from '@deepseek-ai/cordis';
+import { HarnessError as HostHarnessError } from '@deepseek-ai/dsh-llm';
+import { HarnessError as RunnerHarnessError } from '@deepseek-ai/dsh-error';
 import { SandboxProvider, classifyRunnerFailure, matchesSignature } from '@deepseek-ai/dsh-sandbox';
 import { composeEntries, loadOverlayPatches, evaluatePluginCompatibility } from '@deepseek-ai/dsh-app-boot';
 import { SUBPROCESS_CONTROL_FD, SUBPROCESS_CONTROL_ENV, openInheritedControlChannel } from '@deepseek-ai/dsh-subprocess/control';
 import * as win32 from '@deepseek-ai/dsh-win32-process';
-import Provider from '../lib/index.js';
+import Provider, { MxcUnsupportedPolicyError } from '../lib/index.js';
 import { confinedArgv, FAILURE_EXIT, FAILURE_SIGNATURE } from '../lib/policy.js';
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const supported = ['0.3.0-alpha.1', '0.3.0-rc.1'];
+const supported = ['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2'];
 const hostRequire = createRequire(import.meta.resolve('@deepseek-ai/dsh-app-boot/package.json'));
 function packageVersion(name, throughHost = false) {
   const target = throughHost ? hostRequire.resolve(`@deepseek-ai/${name}/package.json`)
@@ -24,6 +26,9 @@ const alpha = hostVersion === '0.3.0-alpha.1';
 test('verified Host uses its actual published dependency family, not a stable substitute', () => {
   assert.ok(supported.includes(hostVersion), hostVersion);
   assert.equal(packageVersion('dsh-app-boot'), hostVersion);
+  for (const name of ['dsh-llm', 'dsh-error', 'dsh-session', 'dsh-home-paths', 'dsh-launch-environment']) {
+    assert.equal(packageVersion(name, true), hostVersion, `Host ${name}`);
+  }
   for (const [name, version] of Object.entries({
     cordis: alpha ? '4.2.0-alpha.4' : '4.2.0',
     'cordis-plugin-loader': alpha ? '1.2.0-alpha.4' : '1.2.0',
@@ -31,8 +36,21 @@ test('verified Host uses its actual published dependency family, not a stable su
     'cordis-plugin-group': alpha ? '1.2.0-alpha.4' : '1.2.0',
   })) assert.equal(packageVersion(name, name.startsWith('cordis-plugin-')), version, name);
   for (const name of ['dsh-error', 'dsh-subprocess', 'dsh-win32-process']) {
-    assert.equal(manifest.dependencies['@deepseek-ai/' + name], '0.3.0-rc.1');
+    assert.equal(manifest.dependencies['@deepseek-ai/' + name], '0.3.0-rc.2');
+    assert.equal(packageVersion(name), '0.3.0-rc.2', `independent runner ${name}`);
   }
+});
+
+test('unsupported policy keeps actual Host llm error identity rather than the independent runner error', async () => {
+  const error = new MxcUnsupportedPolicyError();
+  assert.ok(error instanceof HostHarnessError);
+  // Identical version strings do not guarantee one module instance in two installs.
+  if (hostVersion !== '0.3.0-rc.2') assert.equal(error instanceof RunnerHarnessError, false);
+  assert.deepEqual(error instanceof HostHarnessError ? { name: error.name, code: error.code } : undefined,
+    { name: error.name, code: 'SANDBOX_UNSUPPORTED_POLICY' });
+  const provider = new Provider(new Context());
+  await assert.rejects(provider.confine(['node.exe'], { mode: 'danger-full-access', workspaceRoot: process.cwd() }),
+    rejected => rejected instanceof HostHarnessError && rejected.code === 'SANDBOX_UNSUPPORTED_POLICY');
 });
 
 test('real Host Cordis validates, mounts and disposes the stable-schema MXC service', async () => {
@@ -73,10 +91,11 @@ test('Host composer applies the real MXC patch without modifying policy or consu
 test('actual Host version gate accepts only explicitly verified DSH identities', () => {
   assert.equal(manifest.engines.dsh, supported.join(' || '));
   assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-sandbox'], manifest.engines.dsh);
+  assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-llm'], manifest.engines.dsh);
   for (const version of supported) {
     assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version);
   }
-  for (const version of ['0.2.2-rc.5', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.2', '0.3.0', '0.3.1', '0.4.0']) {
+  for (const version of ['0.2.2-rc.5', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.3', '0.3.0', '0.3.1', '0.4.0']) {
     assert.equal(evaluatePluginCompatibility(manifest, {}, version)?.exempted, false, version);
   }
 });

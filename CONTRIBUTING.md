@@ -1,6 +1,6 @@
 # 贡献说明
 
-这是面向 Windows 的实验性插件。插件基准版本保持 `0.3.0-rc.1`，且必须属于受支持列表；当前 `engines.dsh` 与 sandbox peer 为精确 union `0.3.0-alpha.1 || 0.3.0-rc.1`，Cordis peer 为 `4.2.0-alpha.4 || 4.2.0`。独立 runner 的 DSH 直接依赖及开发 app-boot 固定 rc.1，schemastery 使用 `~3.20.0`，Microsoft MXC SDK 固定 `1.0.1`。`lib/` 是直接维护的 JavaScript 源码，无额外编译步骤。准确矩阵见 [兼容性声明](docs/COMPATIBILITY.md)；历史验收不能移作其他 Host 的通过证据。
+这是面向 Windows 的实验性插件。插件适配基准为 `0.3.0-rc.2`，且必须属于受支持列表；当前 `engines.dsh` 与 sandbox peer 为精确 union `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`，Cordis peer 为 `4.2.0-alpha.4 || 4.2.0`。独立 runner 的 error/subprocess/win32-process 直接依赖及开发 app-boot 固定 rc.2，Host 的 `HarnessError` 则由实际 dsh-llm peer 提供；schemastery 使用 `~3.20.0`，Microsoft MXC SDK 固定 `1.0.1`。`lib/` 是直接维护的 JavaScript 源码，无额外编译步骤。准确矩阵见 [兼容性声明](docs/COMPATIBILITY.md)；历史验收不能移作其他 Host 或新插件版本的通过证据。
 
 ## 开发
 
@@ -11,16 +11,16 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm test
 ```
 
-真实 alpha.1 Host 接口夹具的复现入口：
+真实精确 Host 接口夹具的复现入口（rc.2 示例；alpha.1 / rc.1 分别重建）：
 
 ```powershell
-python scripts/prepare-host-fixture.py --host-version 0.3.0-alpha.1 --output-dir .compatibility/alpha-host
-Set-Location .compatibility/alpha-host
-pnpm install --ignore-scripts
-pnpm run test:host-compatibility
+python scripts/prepare-host-fixture.py --host-version 0.3.0-rc.2 --output-dir .compatibility/rc2-host
+# 按输出 next 命令依次安装 Host/plugin 两层依赖并运行测试。
 ```
 
-输出目录必须不存在；夹具只运行接口、桥、策略与导入回归，不是原生或 Desktop 验收。主仓库 `pnpm test` 继续运行完整源码回归，最新通过数量只以测试记录为准。
+输出目录必须不存在；Host 层保留真实精确 Host 依赖族，plugin 层保留固定 rc.2 runner 依赖，不能用单层依赖解析掩盖跨版本 error 身份问题。夹具只运行接口、桥、策略与导入回归，不是原生或 Desktop 验收。主仓库 `pnpm test` 继续运行完整源码回归，最新通过数量只以测试记录为准。
+
+不能仅凭 `autoInstallPeers=false` 认定根包 peers 未安装。准备脚本保存完整源码清单，并在夹具安装阶段临时去掉 peer/dev；链接脚本验证两层依赖后恢复原始 peer 声明，再执行测试。生产 pins 与 engines 始终保留；该安装夹具不是正式插件包，不得省略链接 / 恢复步骤。
 
 安装脚本默认禁用；需要新增依赖构建时先审查具体包和脚本，不要全局打开脚本执行。新版实际通过、失败、跳过和未验证范围只以 [测试记录](TEST-RESULTS.md) 为准，不把文档更新或 CI 配置作为测试成功证明。
 

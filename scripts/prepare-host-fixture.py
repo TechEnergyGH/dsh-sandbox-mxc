@@ -1,4 +1,4 @@
-"""Prepare an isolated exact Host dependency fixture without touching a profile."""
+"""Prepare separate exact Host and independent runner installs; never touch a profile."""
 import argparse
 from importlib.util import spec_from_file_location, module_from_spec
 import json
@@ -8,6 +8,7 @@ import shutil
 HOSTS = {
     '0.3.0-alpha.1': {'cordis': '4.2.0-alpha.4', 'loader': '1.2.0-alpha.4'},
     '0.3.0-rc.1': {'cordis': '4.2.0', 'loader': '1.2.0'},
+    '0.3.0-rc.2': {'cordis': '4.2.0', 'loader': '1.2.0'},
 }
 
 
@@ -33,28 +34,58 @@ def main():
     if args.host_version not in manifest['engines']['dsh'].split(' || '):
         raise ValueError('Requested Host is not in the verified compatibility declaration')
     target.mkdir(parents=True)
+    plugin = target / 'plugin'
+    plugin.mkdir()
     for source in files:
         relative = source.relative_to(root)
-        if relative.as_posix() in ['package.json', 'pnpm-lock.yaml']:
+        if relative.as_posix() in ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc']:
             continue
-        destination = target / relative
+        destination = plugin / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
+    # pnpm treats root peers as install requirements even with autoInstallPeers=false.
+    # Save the true source declaration, install only production pins, then let the
+    # linker restore peers for gate tests after validating the isolated dependency trees.
+    with (plugin / '.mxc-source-package.json').open('x', encoding='utf-8') as saved:
+        saved.write(json.dumps(manifest, indent=2) + '\n')
+    install_manifest = dict(manifest)
+    install_manifest.pop('devDependencies', None)
+    install_manifest.pop('peerDependencies', None)
+    (plugin / 'package.json').write_text(json.dumps(install_manifest, indent=2) + '\n', encoding='utf-8')
+    (plugin / '.npmrc').write_text('auto-install-peers=false\nstrict-peer-dependencies=false\n', encoding='utf-8')
     family = HOSTS[args.host_version]
-    # Only dev-time Host peers change; independent runner dependencies remain pinned.
-    manifest['devDependencies'] = {
-        '@deepseek-ai/dsh-app-boot': args.host_version,
-        '@deepseek-ai/dsh-sandbox': args.host_version,
-        '@deepseek-ai/cordis': family['cordis'],
-        '@deepseek-ai/cordis-plugin-loader': family['loader'],
-        '@deepseek-ai/cordis-plugin-include': family['loader'],
-        '@deepseek-ai/cordis-plugin-group': family['loader'],
-        '@deepseek-ai/dsh-home-paths': args.host_version,
-        '@deepseek-ai/dsh-launch-environment': args.host_version,
+    host_dependencies = {
+        '@deepseek-ai/' + name: args.host_version
+        for name in ['dsh-app-boot', 'dsh-sandbox', 'dsh-llm', 'dsh-error',
+                     'dsh-session', 'dsh-home-paths', 'dsh-launch-environment']
     }
-    (target / 'package.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    print(json.dumps({'fixture': str(target), 'hostVersion': args.host_version,
-                      'next': ['pnpm install --ignore-scripts', 'pnpm run test:host-compatibility'],
+    host_dependencies['@deepseek-ai/cordis'] = family['cordis']
+    for name in ['cordis-plugin-loader', 'cordis-plugin-include', 'cordis-plugin-group']:
+        host_dependencies['@deepseek-ai/' + name] = family['loader']
+    host_manifest = {
+        'name': 'dsh-mxc-exact-host-fixture', 'version': '0.0.0', 'private': True,
+        'type': 'module', 'packageManager': manifest['packageManager'],
+        'dependencies': host_dependencies,
+    }
+    (target / 'package.json').write_text(json.dumps(host_manifest, indent=2) + '\n', encoding='utf-8')
+    (target / '.npmrc').write_text('auto-install-peers=true\nstrict-peer-dependencies=true\n', encoding='utf-8')
+    # Isolate fixtures even when nested under the source's pnpm workspace.
+    for directory in [target, plugin]:
+        (directory / 'pnpm-workspace.yaml').write_text('packages: []\nminimumReleaseAge: 0\n', encoding='utf-8')
+    marker = {'hostVersion': args.host_version, 'pluginDirectory': 'plugin',
+              'sourceManifest': 'plugin/.mxc-source-package.json',
+              'linkedHostPackages': [name for name in host_dependencies if name != '@deepseek-ai/dsh-error']}
+    (target / '.mxc-host-fixture.json').write_text(json.dumps(marker, indent=2) + '\n', encoding='utf-8')
+    quoted = '"' + str(target) + '"'
+    plugin_quoted = '"' + str(plugin) + '"'
+    linker = '"' + str(plugin / 'scripts' / 'link-host-fixture.mjs') + '"'
+    print(json.dumps({'fixture': str(target), 'plugin': str(plugin), 'hostVersion': args.host_version,
+                      'next': [f'pnpm --dir {quoted} install --ignore-scripts --ignore-workspace',
+                               f'pnpm --dir {plugin_quoted} install --ignore-scripts --ignore-workspace',
+                               f'node {linker} {quoted}',
+                               f'pnpm --dir {plugin_quoted} run test:host-compatibility'],
+                      'installationManifestTemporary': True,
+                      'restorePeersStep': 'link-host-fixture.mjs restores original peers after both installs',
                       'nativeTest': False, 'profileChanged': False}, indent=2))
 
 

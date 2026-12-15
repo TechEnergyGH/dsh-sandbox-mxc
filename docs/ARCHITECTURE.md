@@ -25,15 +25,17 @@ DSH 消费方（逐调用权限策略）
 
 ## 精确 Host 兼容边界
 
-插件基准版本保持 `0.3.0-rc.1`，且属于受支持列表。DSH engines 与 sandbox peer 仅接受 `0.3.0-alpha.1 || 0.3.0-rc.1`，Cordis peer 仅接受 `4.2.0-alpha.4 || 4.2.0`；不使用宽范围替代验证。独立 runner 的 DSH 直接依赖及开发 app-boot 仍固定 rc.1，schemastery 使用 `~3.20.0`，Node.js 要求 `^24.22.3 || >=26.13.1`，SDK 固定 `1.0.1`。独立 runner 必须自己声明运行时依赖闭包，不能仅凭 Host provider 能导入就认定子进程依赖完整。
+插件适配基准为 `0.3.0-rc.2`，且属于受支持列表。DSH engines、sandbox 与 dsh-llm peer 仅接受 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`，Cordis peer 仅接受 `4.2.0-alpha.4 || 4.2.0`；不使用宽范围替代验证。独立 runner 的 error/subprocess/win32-process 直接依赖及开发 app-boot 固定 rc.2，schemastery 使用 `~3.20.0`，Node.js 要求 `^24.22.3 || >=26.13.1`，SDK 固定 `1.0.1`。独立 runner 必须自己声明运行时依赖闭包，不能仅凭 Host provider 能导入就认定子进程依赖完整。
 
-Host 接入层与独立 runner 是两条依赖路径：前者由实际 Host 的 sandbox/Cordis 公共接口承接，后者保持 rc.1 固定实现，不随 alpha Host 包替换其直接依赖。已审查的十二个相关源文件中十一个一致；Win32 `process.ts` 的 Job flags 从 `KILL_ON_JOB_CLOSE` 改为与 `BREAKAWAY_OK` 合并，公开签名不变，但原生进程行为不能据此宣称全同。精确矩阵和后续验证流程见 [兼容性声明](COMPATIBILITY.md)。
+Host 接入层与独立 runner 是两条依赖路径：前者使用实际 Host 的 sandbox/dsh-llm/Cordis 公共接口，provider 的 `HarnessError` 来自 Host dsh-llm peer，避免结构化错误被不同 error 副本的 `instanceof` 检查丢弃；后者保持 rc.2 固定依赖，不随 Host 包切换。测试夹具同样按 Host/plugin 两层解析依赖。
+
+rc.1 → rc.2 官方 sandbox/subprocess/win32-process/error 分别 6/4/7/1 个相关源文件完全相同，app-boot 仅增加与本插件无关的 CUA 迁移。历史 alpha.1 → rc.1 的十二个相关源文件中十一个一致、Win32 Job flags 有变化，不能混为本次差异。源码比较均不代表原生行为验收。精确矩阵和后续验证流程见 [兼容性声明](COMPATIBILITY.md)。
 
 `confine(argv, policy, signal?)` 继续承接逐调用策略。新版增加 `describe()` 状态描述接口；MXC 不能为了适配显示而伪报 `windows-acl`。当接口无法如实表达 MXC backend 时，保持未知描述，不为状态查询启动原生探测、准备宿主状态或改动权限；执行结果仍如实携带 `enforcement: partial`。文件系统新增的 `writeBytes` 由对应 filesystem provider 处理，不是 MXC `SandboxProvider` 的新增方法。
 
 新版会话 cwd 和工作树操作的可写范围仍由调用侧传入的 `workspaceRoot` / `additionalWritableRoots` 决定。插件不根据 Git 目录、缓存路径或 cwd 自行追加授权，不自动扩大工作树外的写入范围；有关场景必须独立验收。
 
-alpha.1 已通过真实 Host 公共接口回归，rc.1 保留原有源码回归和 Desktop 上线烟雾验证；alpha.1 未做原生或在线验收，不继承 rc.1、rc.5 或 local.5 的结果。候选源码回归、原生集成和在线激活分别记录；完整最新数量以 [测试记录](../TEST-RESULTS.md) 为准。
+旧 rc.1 候选的 alpha.1 Host 回归与 rc.1 源码 / Desktop 烟雾验证保留为历史证据，不自动成为 rc.2 插件或 rc.2 Host 的验收。新插件的三组精确 Host 接口回归、原生集成和在线激活分别记录；实际运行 Host 仍为 rc.1 时，不宣称已完成 rc.2 Desktop 验收。完整最新结果以 [测试记录](../TEST-RESULTS.md) 为准。
 
 安装、启用及 profile 重载/重启必须由用户明确执行，不是构建或测试的副作用。版本声明不匹配应重新适配，不使用版本豁免绕过这一边界；本说明不承诺安装、启用、提交或发布已经发生。
 
@@ -65,7 +67,7 @@ DSH fd7 双向管道通过宿主 loopback TCP 桥连接到容器内 bootstrap，
 
 - 允许广泛宿主读取和网络访问，不治理机密读取或网络外传。
 - 不保证硬链接别名安全，不承诺所有 Win32/注册表/DLL/命名管道工具兼容。
-- 历史版本的 detached 回收等测试只属于 [测试记录](../TEST-RESULTS.md) 中的精确组合，不证明 `0.3.0-rc.1` 或宿主崩溃、runner 崩溃等所有生命周期组合已通过原生验证。
+- 历史版本的 detached 回收等测试只属于 [测试记录](../TEST-RESULTS.md) 中的精确组合，不证明当前 `0.3.0-rc.2` 插件或宿主崩溃、runner 崩溃等所有生命周期组合已通过原生验证。
 - 没有注入 Node 子进程 API shim，也没有将受限目标移到宿主执行。
 - Windows x64 / DSH rc.3、rc.5、local.5 或 rc.1 的验收不能推广到其他 Host、系统或架构；公共接口兼容不代表原生 ABI/行为全同，已验证组合只以 [测试记录](../TEST-RESULTS.md) 为准。
 

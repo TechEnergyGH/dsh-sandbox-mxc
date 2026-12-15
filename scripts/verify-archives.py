@@ -48,17 +48,19 @@ with tarfile.open(tgz, 'r:gz') as archive:
     manifest = json.load(archive.extractfile('package/package.json'))
     assert manifest == expected, 'packed manifest must preserve source fields'
     assert manifest['private'] is True
-    assert manifest['engines']['dsh'] == '0.3.0-alpha.1 || 0.3.0-rc.1'
-    assert manifest['version'] == '0.3.0-rc.1', 'plugin identity stays aligned with the baseline DSH version'
+    assert manifest['engines']['dsh'] == '0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2'
+    assert manifest['version'] == '0.3.0-rc.2', 'plugin identity stays aligned with the baseline DSH version'
     assert manifest['engines']['node'] == '^24.22.3 || >=26.13.1'
     for section in ['dependencies', 'devDependencies']:
         for name, pin in manifest.get(section, {}).items():
             if name.startswith('@deepseek-ai/dsh-'):
-                assert pin == '0.3.0-rc.1', (name, pin)
+                assert pin == '0.3.0-rc.2', (name, pin)
     assert manifest['dependencies']['@microsoft/mxc-sdk'] == '1.0.1'
     assert manifest['peerDependencies']['@deepseek-ai/cordis'] == '4.2.0-alpha.4 || 4.2.0'
     assert manifest['dependencies']['@deepseek-ai/schemastery'] == '~3.20.0'
     assert manifest['peerDependencies']['@deepseek-ai/dsh-sandbox'] == manifest['engines']['dsh']
+    assert manifest['peerDependencies']['@deepseek-ai/dsh-llm'] == manifest['engines']['dsh']
+    assert '@deepseek-ai/dsh-llm' not in manifest['dependencies'], 'Host LLM identity must remain a peer'
     for name in ['dsh-error', 'dsh-subprocess', 'dsh-win32-process']:
         assert manifest['dependencies']['@deepseek-ai/' + name] == version
 

@@ -1,6 +1,45 @@
 # 本机验证记录
 
-## 已验证公共接口的精确版本列表 — 2026-12-14
+## 0.3.0-rc.2 适配与打包前验证 — 2026-12-15
+
+插件包基准为 `0.3.0-rc.2`；engines、sandbox 与 dsh-llm Host peers 为精确列表 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`。Host provider 从实际 Host 的 dsh-llm 导入 HarnessError；独立 runner 的 error/subprocess/win32-process 直接依赖及开发 app-boot 固定 rc.2。保留 SDK `1.0.1`、Node `^24.22.3 || >=26.13.1` 与 pnpm `11.28.5`。本节记录打包前源码和原生验证；安装应用状态须另按插件管理器 receipt 与实际 profile 核验，不能由本节推断。
+
+### 实际接口回归
+
+使用 Windows x64、Standalone Node **24.22.3**、pnpm **11.28.5**，全部安装禁用生命周期脚本：
+
+| 组合 | 实际依赖身份 | 结果 |
+| --- | --- | --- |
+| 主仓完整源码 | Host sandbox/llm/app-boot 与独立 runner 均 rc.2；Cordis 4.2.0 | **48 通过、0 失败、0 跳过** |
+| 独立 alpha.1 Host + rc.2 runner | Host error/llm/sandbox/session/app-boot 为 alpha.1；Cordis 4.2.0-alpha.4，Loader/Include/Group 1.2.0-alpha.4 | **29 通过、0 失败、0 跳过** |
+| 独立 rc.1 Host + rc.2 runner | 实际 Host 包族为 rc.1；Cordis 4.2.0，Loader/Include/Group 1.2.0 | **29 通过、0 失败、0 跳过** |
+| 独立 rc.2 Host + rc.2 runner | 实际 Host 包族为 rc.2；Cordis 4.2.0，Loader/Include/Group 1.2.0 | **29 通过、0 失败、0 跳过** |
+
+三组 Host 和 runner 分属两个物理安装根。prepare 保存完整源码清单，安装时仅暂移除根项目 peer/dev 声明，生产 pins 与 engines 不变；linker 全量验证 Host 依赖和 runner pins 后连接实际 Host peers，并恢复源码 peer 声明（dev 仍不安装）。Host 错误从 llm 导入；当 Host 与 runner 版本不同时，明确验证 unsupported error 不是 runner HarnessError 的实例，且仍保留 Host 的结构化 name/code。测试还覆盖真实服务配置和挂载/卸载、组合补丁、精确版本门禁、逐调用根目录权限、控制桥和独立 runner 导入。
+
+rc.2 夹具还通过 `verify-runtime-resolution.mjs` 的真实 DSH createRuntimeResolution/PluginPackages 验证：LLM/sandbox/Cordis packageOf 的版本和物理路径均属于实际 Host 根；unsupported 与 unavailable 错误拥有 Host HarnessError 身份，真实服务可无探测挂载/释放，清除 Host resolver 环境后的独立新 Node 导入 runner 成功。直接把带 rc.2 开发依赖的源码目录放到当前 rc.1 Host 做同样检查时，验证器正确拒绝其本地 rc.2 LLM 副本；因此本地源码测试不作为打包部署的身份保证。
+
+首次完整回归为 47 通过 / 1 失败，原因是 repository 发布时龄策略测试仍写旧 rc.1 正则。更新为只接受精确 rc.2 包族后完整 48 项通过，没有放宽检查或跳过失败。
+
+初版两层夹具仍将 plugin 自身作为 pnpm 根包，发现 autoInstallPeers=false 不能阻止根项目 peer 声明被作为依赖安装。该布局未作为通过证据；修复临时安装清单/恢复步骤后，在全新夹具中取得上表结果。Windows 目录链接在外层沙箱被明确拒绝，按同一命令审批在宿主创建工作区内部链接并运行测试；没有绕过生产沙箱策略。依赖安装完成并输出 Done 后的残留 pnpm 宿主被收回，不重复安装。
+
+### 原生 runner 验证
+
+外层受限执行中的 probe / integration / control-integration 均在创建 PSEC 时返回 `HRESULT 0x800706D9`；不能记为原生验收成功。经审批仅对各自同一测试命令在宿主重试后，**实际目标仍在 MXC/PSEC 内**：
+
+- 完整 runner `--probe` 退出 0，原生目标实际启动并输出 Node v24.22.3。
+- `scripts/integration.mjs` **7 项通过**：工作区与显式额外目录写入、区外拒绝、read-only 拒绝、跨卷目录枚举与参数 quoting、PowerShell 写入/删除、工作区与既有文件 ACL/完整性标签不变、普通非零退出码镜像。
+- `scripts/control-integration.mjs` **4 项通过**：原生 fd7 双向/最终数据与桥凭据移除、启动立即退出的 20KB 最终数据、完整 DWORD 退出码、detached 后代随前台生命周期回收。
+
+上述测试使用当前源码的 rc.2 runner 及其 rc.2 直接依赖，在新建临时测试树执行并清理；没有修改系统服务、ACL、Low 标签或任何 profile。源码原生通过不代替打包后的独立安装与 Desktop 在线验收，也不覆盖所有崩溃、取消、其他 Windows/ARM64 或完整 Cargo/Bun/Tauri 构建。enforcement 保持 partial，没有 ACL 或不受限回退。
+
+### 精确发布包与升级指南
+
+rc.1 → 已发布 rc.2 的官方 npm tarball 中，sandbox 6/6、subprocess 4/4、win32-process 7/7、error 1/1、sandbox-local 2/2 相关 src 文件逐字节相同。app-boot 的差异是 CUA 迁移与 profile 启动逻辑，不影响 MXC patch；唯一相邻 CUA bundle retired 指南与本插件无关。离开 rc.2 的指南不是本次目标迁移项。核心策略、runner 与控制代码无需改写；Host 错误导入变化解决跨副本类身份问题。
+
+新版本归档使用 rc.2 文件名，保留旧标签及附件；归档验证检查清单、源码字节、精确版本、Host peers、固定 runner pins 与 SHA-256。实际运行 DSH 仍为 rc.1；新插件保留该 Host 支持，但不能把其安装称为 rc.2 Desktop 验收。
+
+## 历史：已验证公共接口的精确版本列表 — 2026-12-14
 
 本次将 Host 兼容声明限定为 `0.3.0-alpha.1 || 0.3.0-rc.1`，不是整个 0.3 系列。插件包身份仍以 `0.3.0-rc.1` 为基准；该基准属于支持列表，但不再要求 `version` 与整个 `engines.dsh` 表达式字符串相等。sandbox peer 同样使用上述精确列表，Cordis peer 为 `4.2.0-alpha.4 || 4.2.0`。
 

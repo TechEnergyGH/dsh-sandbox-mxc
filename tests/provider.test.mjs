@@ -4,7 +4,7 @@ import { Context } from '@deepseek-ai/cordis';
 import { mkdtempSync, mkdirSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { HarnessError } from '@deepseek-ai/dsh-error';
+import { HarnessError } from '@deepseek-ai/dsh-llm';
 import Provider, { MxcUnsupportedPolicyError } from '../lib/index.js';
 // Windows CI may expose TEMP as RUNNER~1; DSH correctly rejects aliased grants.
 // Canonicalize the created fixture, never weaken production root validation.

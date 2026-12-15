@@ -43,10 +43,14 @@ jobs:
       # Native PSEC availability and real Desktop activation are manual gates.
       # Do not run or claim native integration tests on an unqualified CI host.
 
-  alpha-host-tests:
-    name: Windows / verified alpha Host interfaces (not native PSEC)
+  host-interface-tests:
+    name: Windows / DSH ${{ matrix.host }} Host interfaces (not native PSEC)
     runs-on: windows-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2']
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -56,11 +60,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
-      - name: Prepare exact alpha Host fixture
-        run: python scripts/prepare-host-fixture.py --host-version 0.3.0-alpha.1 --output-dir .compatibility/alpha-host
-      - name: Install exact alpha dependency family without lifecycle scripts
-        working-directory: .compatibility/alpha-host
-        run: pnpm install --ignore-scripts
-      - name: Verify actual alpha Host identity and MXC interfaces
-        working-directory: .compatibility/alpha-host
-        run: pnpm run test:host-compatibility
+      - name: Prepare exact Host and independent plugin fixture
+        run: python scripts/prepare-host-fixture.py --host-version '${{ matrix.host }}' --output-dir .compatibility/host-${{ matrix.host }}
+      - name: Install actual Host dependency family without lifecycle scripts
+        run: pnpm --dir .compatibility/host-${{ matrix.host }} install --ignore-scripts --ignore-workspace
+      - name: Install rc.2 runner closure using temporary peer-free fixture manifest
+        run: pnpm --dir .compatibility/host-${{ matrix.host }}/plugin install --ignore-scripts --ignore-workspace
+      - name: Verify dependencies, link actual Host peers and restore source peer declaration
+        run: node .compatibility/host-${{ matrix.host }}/plugin/scripts/link-host-fixture.mjs .compatibility/host-${{ matrix.host }}
+      - name: Verify actual Host identity, MXC interfaces and structured error identity
+        run: pnpm --dir .compatibility/host-${{ matrix.host }}/plugin run test:host-compatibility
+      # Interface regression is not native PSEC or Desktop online acceptance.

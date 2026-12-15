@@ -1,6 +1,14 @@
 # 版本记录
 
-## 工作区兼容性候选 — 未提交、未发布
+## 0.3.0-rc.2 — 本地适配
+
+- 插件适配基准更新为 `0.3.0-rc.2`；DSH engines 与 sandbox Host peer 精确支持 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`，Cordis 精确名单仍为 `4.2.0-alpha.4 || 4.2.0`。不放行未验证的其他 prerelease、稳定版或未来补丁。
+- 独立 runner 的 error/subprocess/win32-process 直接依赖及开发 app-boot 固定 rc.2。Host provider 的 `HarnessError` 改从实际 Host dsh-llm peer 导入，避免独立 runner 的 error 副本影响同进程结构化错误身份。
+- rc.1 → 已发布 rc.2 的官方 sandbox/subprocess/win32-process/error 相关源码分别 6/4/7/1 个文件完全一致；app-boot 的 CUA 迁移与本插件无关，不需重写 runner/control/policy 或组合 patch。源码比较不等于原生验收。
+- 精确 Host 夹具改为 Host/plugin 两层依赖，保留各 Host 真实依赖族与固定 rc.2 runner 闭包；最新回归、原生与在线结果仅引用 [测试记录](TEST-RESULTS.md)，不继承旧版 47 项 / alpha.1 28 项或旧 Desktop 验收。
+- 本次本地适配包输出 `dist/compatibility/dsh-sandbox-mxc-0.3.0-rc.2.tgz`。不移动已有 rc.1 标签、不覆盖旧附件、不执行 npm publish；本地安装和启用由明确授权的插件管理操作单独完成。
+
+## 历史：rc.1 双 Host 兼容性候选
 
 - 插件基准版本仍为 `0.3.0-rc.1`；`engines.dsh` 与 sandbox peer 仅声明精确 union `0.3.0-alpha.1 || 0.3.0-rc.1`，Cordis peer 仅声明 `4.2.0-alpha.4 || 4.2.0`。不放行未经验证的 alpha.2、rc.2、稳定版或未来补丁版本。
 - 独立 runner 的 DSH 直接依赖与开发 app-boot 仍固定为 `0.3.0-rc.1`；schema、SDK 与 Node 约束不变。包版本等于适配基准且属于受支持列表，不再与整个 engines 表达式做字符串相等比较。
@@ -47,6 +55,6 @@
 ## 历史实验版本
 
 - `local.3`：适配 DSH rc.3，但独立 Node 测试未发现真实 Desktop 的 runner 依赖缺口，不应作为 Desktop 可用证明。
-- `local.2`：针对 DSH rc.1 的早期检查点，不适用于后续 rc.3、rc.5 或当前 `0.3.0-rc.1`。
+- `local.2`：针对 DSH rc.1 的早期检查点，不适用于后续 rc.3、rc.5 或当前 `0.3.0-rc.2`。
 
 历史安装包和本机审查材料保留在仓库之外，不纳入本仓库公开历史。
