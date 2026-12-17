@@ -1,6 +1,47 @@
 # 本机验证记录
 
-## 0.3.0-rc.2 适配与打包前验证 — 2026-12-15
+## 0.3.0-rc.3 适配与打包前验证 — 2026-12-17
+
+插件基准为 `0.3.0-rc.3`；DSH engines、sandbox/dsh-llm peers 精确支持 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3`，Cordis peers 为 `4.2.0-alpha.4 || 4.2.0 || 4.2.1`。独立 runner 的 error/subprocess/win32-process 与开发 DSH 依赖固定 rc.3；SDK `1.0.1`、schema 范围 `~3.20.0`、Node 约束和 pnpm 版本不变。`lib/` 与组合 patch 不改写，无 ACL/Low 修改或非受限回退。
+
+### 实际接口与依赖身份回归
+
+Windows x64、Standalone Node **24.22.3**、pnpm **11.28.5**，安装禁用所有生命周期脚本：
+
+| 组合 | 实际 Host 家族与 runner | 结果 |
+| --- | --- | --- |
+| 主仓完整源码 | Host 和 runner 均 rc.3；Cordis 4.2.1，schema 实际锁定 3.20.0 | **50 通过、0 失败、0 跳过** |
+| 独立 alpha.1 Host | Host alpha.1；Cordis 4.2.0-alpha.4，Loader/Include/Group 1.2.0-alpha.4；独立 rc.3 runner | **30 通过、0 失败、1 跳过** |
+| 独立 rc.1 Host | Host rc.1；Cordis 4.2.0，Loader/Include/Group 1.2.0；独立 rc.3 runner | **30 通过、0 失败、1 跳过** |
+| 独立 rc.2 Host | Host rc.2；Cordis 4.2.0，Loader/Include/Group 1.2.0；独立 rc.3 runner | **30 通过、0 失败、1 跳过** |
+| 独立 rc.3 Host | Host rc.3；Cordis 4.2.1，Loader/Include/Group 1.2.1；独立 rc.3 runner | **31 通过、0 失败、0 跳过** |
+
+主仓及 rc.3 夹具通过 `DSH_MXC_HOST_BASE_PATCH` 显式提供已校验的官方 rc.3 base patch，执行真实基础组合回归；其他三个 Host 跳过的仅是这个 rc.3 专属可选测试，不是把失败改成跳过。普通不设置该变量的主仓回归会报告 49 通过 / 1 跳过。公开仓库源码测试不自动读取外部 checkout 或联网下载。
+
+四个夹具分别安装 Host 与 plugin 两层依赖，保存完整清单、临时移除安装清单 peer/dev、验证实际依赖后连接 Host peers 并恢复源码 peer 声明。Host error/sandbox/llm/session 保持各 Host 的版本；plugin 的 error/subprocess/win32-process 保持独立 rc.3 闭包，schema 实际解析为 3.20.1（满足保留范围）。错误实例判断按实际类身份，不因版本字符串相同而假定同一个模块。
+
+四组还分别通过 `verify-runtime-resolution.mjs`：真实 `createRuntimeResolution`/`PluginPackages` 的 packageOf 路径和版本属于对应 Host 根；unsupported/unavailable 错误保留 Host HarnessError 身份；真实服务无探测挂载/释放；清除 DSH/NODE resolver 环境后的独立新 Node 成功导入 runner 并解析其 rc.3 pins。
+
+首次主仓完整回归为 49 通过 / 1 失败：repository 发布时龄断言仍限定 rc.2。修正为仅接受 21 个精确 rc.3 DSH 包身份后，最终 50 项全部通过；未放宽包完整性、DSH 门禁或跳过该失败。
+
+### 原生 runner 实测
+
+本次重新执行新版 rc.3 runner 及其 rc.3 直接依赖，不继承旧版本原生结果。外层受限执行的 integration 和 control-integration 都因嵌套 PSEC 创建失败返回 `HRESULT 0x800706D9`；经批准只对同一命令在宿主重试后，实际目标仍在 MXC/PSEC 内：
+
+- 文件策略 **7 项通过**：工作区/显式额外目录写入、未授权区外写入拒绝、read-only 写入拒绝、跨卷枚举/quoting、PowerShell 写入/删除、工作区与既有文件 ACL/完整性标签不变、目标普通非零退出码镜像。该脚本的完整 runner probe 成功后才执行这些检查。
+- 控制与生命周期 **4 项通过**：原生 fd7 双向与最终数据/桥凭据移除、启动立即退出的 20KB 最终数据、完整 DWORD 退出码、detached 后代随前台退出回收。
+
+测试只写新建且有路径校验的临时树并清理，没有修改系统服务、ACL、Low 标签或任何 profile。这些是本机 rc.3 runner 原生验收，不是 rc.3 Desktop 在线验收，也不覆盖大 payload 背压、所有取消/崩溃、ARM64、其他 Windows 或完整 Cargo/Bun/Tauri 构建。`enforcement` 仍为 partial。
+
+### 精确发布源码、归档与部署边界
+
+官方 npm rc.2 → rc.3 的 sandbox/subprocess/win32-process/error/app-boot/base/pwsh-sandbox/subprocess-local/llm 九个包的 src、编译 JS、exports 均相同，实际 base patch 相同；Cordis 4.2.0 → 4.2.1 的发布 src 相同。相邻 rc.2 升级索引四项 Chat/CUA 变化不触及 MXC。精确 API、依赖身份和原生验收仍分开处理。
+
+新安装包与源码 ZIP 使用 rc.3 文件名；保留已有标签、rc.1/rc.2 和更早附件，不自动提交、推送或 npm publish。归档校验器核对源码字节、清单、精确 Host/runner 版本及 SHA-256。
+
+**本节是打包前记录，不声称已安装或在线应用。** 本次实际 GUI 起始 Host 为 **0.3.0-rc.2**；安装到该 desktop profile 的 receipt、实际包版本、fiber 和受限烟雾测试须在安装后单独核实，不能称为 rc.3 Desktop 验收。版本豁免不作为适配修复。
+
+## 历史：0.3.0-rc.2 适配与打包前验证 — 2026-12-15
 
 插件包基准为 `0.3.0-rc.2`；engines、sandbox 与 dsh-llm Host peers 为精确列表 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`。Host provider 从实际 Host 的 dsh-llm 导入 HarnessError；独立 runner 的 error/subprocess/win32-process 直接依赖及开发 app-boot 固定 rc.2。保留 SDK `1.0.1`、Node `^24.22.3 || >=26.13.1` 与 pnpm `11.28.5`。本节记录打包前源码和原生验证；安装应用状态须另按插件管理器 receipt 与实际 profile 核验，不能由本节推断。
 

@@ -9,6 +9,7 @@ HOSTS = {
     '0.3.0-alpha.1': {'cordis': '4.2.0-alpha.4', 'loader': '1.2.0-alpha.4'},
     '0.3.0-rc.1': {'cordis': '4.2.0', 'loader': '1.2.0'},
     '0.3.0-rc.2': {'cordis': '4.2.0', 'loader': '1.2.0'},
+    '0.3.0-rc.3': {'cordis': '4.2.1', 'loader': '1.2.1'},
 }
 
 

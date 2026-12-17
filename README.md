@@ -1,26 +1,26 @@
 # dsh-sandbox-mxc
 
-面向 **Windows / DeepSeek Harness `0.3.0-alpha.1`、`0.3.0-rc.1` 与 `0.3.0-rc.2`** 的原生 MXC/PSEC 沙箱插件。
+面向 **Windows / DeepSeek Harness `0.3.0-alpha.1`、`0.3.0-rc.1`、`0.3.0-rc.2` 与 `0.3.0-rc.3`** 的原生 MXC/PSEC 沙箱插件。
 
 **核心目标：限制受限命令的文件写入，不修改宿主 ACL 或 Low 完整性标签；原生能力不足时直接拒绝，不自动降级。**
 
-> 插件适配基准版本为 `0.3.0-rc.2`；Host 兼容声明为三个精确版本，不表示兼容整个 0.3.0 系列。公共接口、原生执行与在线验收的证据分别见 [测试记录](TEST-RESULTS.md)。不是 DeepSeek 或 Microsoft 官方插件，也不是 bitsmug 发布的同名 npm 包或 omdsh-dev 的 scoped 包。本项目保持 `private: true`，用于从源码打包、安装或发布 GitHub Release，不会通过 `pnpm publish` 覆盖公开同名包。
+> 插件适配基准版本为 `0.3.0-rc.3`；Host 兼容声明为四个精确版本，不表示兼容整个 0.3.0 系列。公共接口、原生执行与在线验收的证据分别见 [测试记录](TEST-RESULTS.md)。不是 DeepSeek 或 Microsoft 官方插件，也不是 bitsmug 发布的同名 npm 包或 omdsh-dev 的 scoped 包。本项目保持 `private: true`，用于从源码打包、安装或发布 GitHub Release，不会通过 `pnpm publish` 覆盖公开同名包。
 
 ## 环境要求
 
 | 项目 | 要求 |
 | --- | --- |
-| DSH | **仅 `0.3.0-alpha.1`、`0.3.0-rc.1` 或 `0.3.0-rc.2`**；其他版本必须重新审查和验证 |
+| DSH | **仅 `0.3.0-alpha.1`、`0.3.0-rc.1`、`0.3.0-rc.2` 或 `0.3.0-rc.3`**；其他版本必须重新审查和验证 |
 | 系统 | Windows，实际具备原生 PSEC/BaseContainer 能力 |
 | Node.js | `^24.22.3 \|\| >=26.13.1`；CI 分别使用 `24.22.3`、`26.13.1` |
-| DSH 依赖 | sandbox 与 dsh-llm 使用实际 Host 依赖族；独立 runner 的 error/subprocess/win32-process 直接依赖及开发 app-boot 固定 `0.3.0-rc.2` |
-| Host 依赖 | Cordis 仅 `4.2.0-alpha.4` 或 `4.2.0`；schemastery `~3.20.0` |
+| DSH 依赖 | sandbox 与 dsh-llm 使用实际 Host 依赖族；独立 runner 的 error/subprocess/win32-process 直接依赖及开发依赖固定 `0.3.0-rc.3` |
+| Host 依赖 | Cordis 仅 `4.2.0-alpha.4`、`4.2.0` 或 `4.2.1`；schemastery `~3.20.0` |
 | MXC SDK | Microsoft `@microsoft/mxc-sdk`，精确固定 `1.0.1` |
 | 开发工具 | pnpm `11.28.5`；源码归档脚本另需 Python 3 |
 
 Windows 支持情况以运行时功能探测为准，不能仅依据 Windows 版本号。管理员权限不是设计前提；不要用提权或版本豁免掩盖探测、依赖或兼容性问题。
 
-插件版本跟随适配基准 `0.3.0-rc.2`，且该基准必须属于受支持版本列表；不要求包版本等于 `engines.dsh` 的整个表达式。`engines.dsh` 与 sandbox peer 使用精确 union `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`，Cordis peer 使用 `4.2.0-alpha.4 || 4.2.0`。独立 runner 的 DSH 直接依赖和开发 app-boot 固定为 rc.2，SDK 仍为 `1.0.1`；Host provider 的 `HarnessError` 从实际 Host 的 dsh-llm peer 导入，避免跨版本 error 副本丢失结构化错误身份。准确矩阵、排除列表和新增版本流程见 [兼容性声明](docs/COMPATIBILITY.md)；实际测试结果见 [测试记录](TEST-RESULTS.md)。旧 rc.1 tag 与附件保留，不移动标签、不覆盖旧发布内容。打包不自动安装、启用、提交或推送；安装须明确授权。历史 rc.5 / local.5 或 rc.1 的验收不能移作当前版本证据，不申请版本豁免绕过适配。
+插件版本跟随适配基准 `0.3.0-rc.3`，且该基准必须属于受支持版本列表；不要求包版本等于 `engines.dsh` 的整个表达式。`engines.dsh` 与 sandbox/dsh-llm peer 使用精确 union `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3`，Cordis peer 使用 `4.2.0-alpha.4 || 4.2.0 || 4.2.1`。独立 runner 的 DSH 直接依赖和开发依赖固定为 rc.3，SDK 仍为 `1.0.1`；Host provider 的 `HarnessError` 从实际 Host 的 dsh-llm peer 导入，避免跨版本 error 副本丢失结构化错误身份。rc.3 的实际 Host 依赖族使用 Cordis `4.2.1` 和 Loader/Include/Group `1.2.1`。本次更新版本声明及依赖闭包，不改写运行时代码或安全边界。准确矩阵、排除列表和新增版本流程见 [兼容性声明](docs/COMPATIBILITY.md)；实际测试结果见 [测试记录](TEST-RESULTS.md)。旧标签与 rc.1 / rc.2 附件保留，不移动标签、不覆盖旧发布内容。打包不自动安装、启用、提交或推送；安装须明确授权。历史版本的验收不能移作当前版本证据，不申请版本豁免绕过适配。
 
 ## 安全与权限语义
 
@@ -50,7 +50,7 @@ pnpm test
 pnpm run pack:plugin
 ```
 
-当前适配包生成到 `dist/compatibility/dsh-sandbox-mxc-0.3.0-rc.2.tgz`，与原 rc.1 tag 的 `dist/` 附件分开保存。本次本地安装应选择此新包，并先完成归档校验，不用旧 GitHub tag 代替。安装前核对目录、来源与 SHA-256。项目没有构建步骤：`lib/` 中的 JavaScript 就是直接维护的源码。上述安装依赖、测试和打包命令不会将插件自动安装或启用到任何 DSH profile；安装和启用须由用户明确执行。
+当前适配包生成到 `dist/compatibility/dsh-sandbox-mxc-0.3.0-rc.3.tgz`，与原 rc.1 tag 的 `dist/` 附件及 rc.2 安装包分开保存。本次本地安装应选择此新包，并先完成归档校验，不用旧 GitHub tag 代替。安装前核对目录、来源与 SHA-256。项目没有构建步骤：`lib/` 中的 JavaScript 就是直接维护的源码。上述安装依赖、测试和打包命令不会将插件自动安装或启用到任何 DSH profile；安装和启用须由用户明确执行。
 
 ### Desktop profile
 
@@ -95,7 +95,7 @@ dsh plugin --profile <your-profile> add "github:TechEnergyGH/dsh-sandbox-mxc#mai
 dsh plugin --profile <your-profile> add "github:TechEnergyGH/dsh-sandbox-mxc#v0.3.0-rc.1"
 ```
 
-此形式展示的是已存在的历史 tag。现有 `v0.3.0-rc.1` 指向原始单版本适配提交，不包含当前 rc.2 适配及三版本声明；不要移动旧 tag 来替换内容，也不要用它安装当前适配包。新 rc.2 tag 只有维护者实际创建并推送后才可作为安装地址；本次优先使用本地 rc.2 `.tgz`。选择已发布且满足宿主要求的内容，不用版本豁免绕过兼容性检查。
+此形式展示的是已存在的历史 tag。现有 `v0.3.0-rc.1` 指向原始单版本适配提交，不包含当前 rc.3 适配及四版本声明；不要移动旧 tag 来替换内容，也不要用它安装当前适配包。新 rc.3 tag 只有维护者实际创建并推送后才可作为安装地址；本次优先使用本地 rc.3 `.tgz`。选择已发布且满足宿主要求的内容，不用版本豁免绕过兼容性检查。
 
 #### GitHub 固定提交 SHA
 
@@ -122,14 +122,14 @@ pnpm run test:integration
 pnpm run test:control
 ```
 
-验证任一精确 Host 的公共接口时，另建独立夹具（以下以 rc.2 为例；alpha.1 / rc.1 同样须分别创建）：
+验证任一精确 Host 的公共接口时，另建独立夹具（以下以 rc.3 为例；alpha.1 / rc.1 / rc.2 同样须分别创建）：
 
 ```powershell
-python scripts/prepare-host-fixture.py --host-version 0.3.0-rc.2 --output-dir .compatibility/rc2-host
+python scripts/prepare-host-fixture.py --host-version 0.3.0-rc.3 --output-dir .compatibility/rc3-host
 # 按准备脚本输出的 next 命令安装 Host / plugin 两层依赖并运行测试。
 ```
 
-夹具拒绝覆盖已有输出目录；`.compatibility/` 不提交。输出目录本身为 Host 层，源码插件位于其 `plugin/` 子目录；先分别禁用脚本安装两层依赖，再执行输出 `next` 中的链接和测试命令。Host 使用所选精确依赖族，plugin 保留 rc.2 独立 runner 闭包；链接只接入 Host peers，不替换 runner 的 error/subprocess/win32-process。不能把旧的单层安装步骤直接套用到新夹具。该测试只覆盖接口、控制桥、策略与导入，不执行原生 PSEC，也不修改 profile。主仓库的 `pnpm test` 仍是完整源码回归入口。版本矩阵与复现边界见 [兼容性声明](docs/COMPATIBILITY.md)。
+夹具拒绝覆盖已有输出目录；`.compatibility/` 不提交。输出目录本身为 Host 层，源码插件位于其 `plugin/` 子目录；先分别禁用脚本安装两层依赖，再执行输出 `next` 中的链接和测试命令。Host 使用所选精确依赖族，plugin 保留 rc.3 独立 runner 闭包；链接只接入 Host peers，不替换 runner 的 error/subprocess/win32-process。不能把旧的单层安装步骤直接套用到新夹具。该测试只覆盖接口、控制桥、策略与导入，不执行原生 PSEC，也不修改 profile。主仓库的 `pnpm test` 仍是完整源码回归入口。版本矩阵与复现边界见 [兼容性声明](docs/COMPATIBILITY.md)。
 
 `autoInstallPeers=false` 本身不足以阻止 pnpm 安装根包声明的 peers。准备脚本把完整源码清单保存为 `plugin/.mxc-source-package.json`，安装阶段临时移除 plugin 的 peer/dev 声明（生产依赖 pins 与 engines 不变）；链接脚本验证两层实际依赖后才恢复源码 peer 声明，dev 仍移除。此临时清单仅用于夹具，不改变正式包的兼容要求；不能跳过链接步骤直接把临时安装清单当作验收对象。
 
@@ -147,7 +147,7 @@ Windows sandbox: native MXC/PSEC; no host ACL/integrity-label changes; no ACL fa
 
 确认工作区写入成功、未授权区外写入被拒、只读写入被拒，以及 ACL/完整性标签前后不变。**仅执行完全权限命令不能证明 MXC 已生效。**
 
-按插件和 DSH 精确版本区分的实际测试与验证边界见 [TEST-RESULTS.md](TEST-RESULTS.md)。旧版 alpha.1 接口回归和 rc.1 源码回归 / Desktop 烟雾验证仅是历史证据。rc.2 适配必须检查新的三组精确 Host 夹具；本机运行的 Host 仍可能是 rc.1，不能把在 rc.1 安装新插件称为 rc.2 Desktop 验收。最新完整回归总数、原生和在线结果只以测试记录为准。GitHub Actions 运行源码回归和归档校验，不能代替原生 PSEC 或真实 Desktop 验收。
+按插件和 DSH 精确版本区分的实际测试与验证边界见 [TEST-RESULTS.md](TEST-RESULTS.md)。旧版 alpha.1 / rc.1 / rc.2 回归、Desktop 烟雾验证，以及适配前 rc.3 专项检查均是各自组合的历史证据。rc.3 适配必须检查新的四组精确 Host 夹具；本次适配启动时实际 GUI Host 为 rc.2，在其上安装新插件不等于 rc.3 Desktop 验收。最新完整回归总数、原生和在线结果只以测试记录为准。GitHub Actions 运行源码回归和归档校验，不能代替原生 PSEC 或真实 Desktop 验收。
 
 ## 配置
 

@@ -17,9 +17,9 @@ git push -u origin main
 
 ## 构建发布附件
 
-当前适配包基准为 `0.3.0-rc.2`，且必须属于受支持列表；`engines.dsh`、sandbox 与 dsh-llm peer 为精确 union `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`，Cordis peer 为 `4.2.0-alpha.4 || 4.2.0`。独立 runner error/subprocess/win32-process 直接依赖及开发 app-boot 固定 rc.2，Host provider 的错误身份由实际 Host dsh-llm peer 提供；schemastery `~3.20.0`、SDK `1.0.1`、Node.js `^24.22.3 || >=26.13.1`、pnpm `11.28.5` 不变。源码 ZIP 和归档校验另需 Python 3，CI 的 Node 矩阵不等于 Host 兼容性矩阵。
+当前适配包基准为 `0.3.0-rc.3`，且必须属于受支持列表；`engines.dsh`、sandbox 与 dsh-llm peer 为精确 union `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3`，Cordis peer 为 `4.2.0-alpha.4 || 4.2.0 || 4.2.1`。独立 runner error/subprocess/win32-process 直接依赖及开发依赖固定 rc.3，Host provider 的错误身份由实际 Host dsh-llm peer 提供；schemastery `~3.20.0`、SDK `1.0.1`、Node.js `^24.22.3 || >=26.13.1`、pnpm `11.28.5` 不变。rc.3 Host 实际依赖 Cordis 4.2.1 和 Loader/Include/Group 1.2.1。源码 ZIP 和归档校验另需 Python 3，CI 的 Node 矩阵不等于 Host 兼容性矩阵。
 
-现有 `v0.3.0-rc.1` 指向原始单版本适配提交，其 `dist/` 附件及旧 rc.5/local.5 历史均保留，不移动 tag、不覆盖归档。本次 rc.2 安装包写入 `dist/compatibility/`，不是旧 tag 的发布内容；本地安装须通过明确授权的插件管理操作单独进行，不能把打包当作已安装。提交、推送及新 GitHub Release 不属于本地安装的自动步骤。
+现有 `v0.3.0-rc.1` 指向原始单版本适配提交，其 `dist/` 附件、rc.2 归档及旧 rc.5/local.5 历史均保留，不移动 tag、不覆盖归档。本次 rc.3 安装包写入 `dist/compatibility/`，不是旧 tag 的发布内容；本地安装须通过明确授权的插件管理操作单独进行，不能把打包当作已安装。提交、推送及新 GitHub Release 不属于本地安装的自动步骤。
 
 以下命令是待执行的发布检查流程，不代表当前版本已经通过全部检查。所有实际测试结果只引用 [测试记录](../TEST-RESULTS.md)；源码回归、原生 PSEC、独立 runner 依赖闭包及真实 Desktop 验收必须分别记录，不能以旧版通过或接口比较代替。打包和测试不会自动安装、启用或修改 profile。
 
@@ -31,12 +31,12 @@ pnpm run pack:source
 pnpm run verify:release
 ```
 
-此外，须按 [兼容性声明](COMPATIBILITY.md) 创建 alpha.1 / rc.1 / rc.2 各自的 Host/plugin 两层夹具，按准备脚本输出 `next` 完成安装和接口测试；原生 `probe`、`test:integration`、`test:control` 及 Desktop 在线验证要在合适宿主上单独执行。历史 rc.1 烟雾验证不能代替新插件验收，本机仍运行 rc.1 Host 时也不能宣称 rc.2 Desktop 已通过。
+此外，须按 [兼容性声明](COMPATIBILITY.md) 创建 alpha.1 / rc.1 / rc.2 / rc.3 各自的 Host/plugin 两层夹具，按准备脚本输出 `next` 完成安装和接口测试；原生 `probe`、`test:integration`、`test:control` 及 Desktop 在线验证要在合适宿主上单独执行。历史烟雾验证和适配前 rc.3 专项检查不能代替新插件验收，本次起始 GUI 为 rc.2 Host，不能宣称 rc.3 Desktop 已通过。
 
 当前候选生成于 `dist/compatibility/`：
 
-- `dsh-sandbox-mxc-0.3.0-rc.2.tgz`：声明三个精确 Host 的本地适配安装包。
-- `dsh-sandbox-mxc-0.3.0-rc.2-source.zip`：源码、锁文件、测试与文档，不含依赖/诊断输出。
+- `dsh-sandbox-mxc-0.3.0-rc.3.tgz`：声明四个精确 Host 的本地适配安装包。
+- `dsh-sandbox-mxc-0.3.0-rc.3-source.zip`：源码、锁文件、测试与文档，不含依赖/诊断输出。
 
 `verify:release` 校验包清单、源码字节、路径安全、精确兼容声明、固定 runner 依赖和 SHA-256；不会安装插件、修改 profile 或宿主 ACL。源码及校验脚本接受 `--output-dir`，例如 `python scripts/pack-source.py --output-dir dist/compatibility` 和 `python scripts/verify-archives.py --output-dir dist/compatibility`。归档脚本拒绝覆盖已有同版本 ZIP；重打时先确认旧文件位置，不能覆盖旧 tag 的附件。相同版本和文件名不代表相同内容，候选应独立保留校验摘要。
 

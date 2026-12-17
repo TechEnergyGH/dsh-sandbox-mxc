@@ -1,5 +1,13 @@
 # 版本记录
 
+## 0.3.0-rc.3 — 本地适配
+
+- 插件基准版本为 `0.3.0-rc.3`；DSH engines 与 sandbox/dsh-llm peers 精确支持 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3`，Cordis peers 为 `4.2.0-alpha.4 || 4.2.0 || 4.2.1`。不放行其他 prerelease、稳定版或未来补丁。
+- 独立 runner 的 error/subprocess/win32-process 直接依赖及开发依赖固定 rc.3；rc.3 Host 使用 Cordis `4.2.1` 和 Loader/Include/Group `1.2.1`。schemastery `~3.20.0`、SDK `1.0.1`、Node 约束不变；Host 错误类身份仍来自实际 dsh-llm peer。
+- rc.2 → rc.3 官方 sandbox/subprocess/win32-process/error/app-boot/base/pwsh-sandbox/subprocess-local/llm 九个相关包的 src、编译 JS 与 exports 相同，实际 base patch 也相同。相邻升级索引四项 Chat/CUA 变化不触及 MXC；本次不改写 runtime、安全边界或 provider patch。
+- 四组精确 Host 夹具仍分离 Host 与固定 runner 闭包；适配前旧插件的 48 项基线和 31 项 rc.3 专项检查不移作新插件验收。最新回归、原生及在线结果只引用 [测试记录](TEST-RESULTS.md)。实际 GUI 起始 Host 为 rc.2，不能称为 rc.3 Desktop 已验收。
+- 新包输出 `dist/compatibility/dsh-sandbox-mxc-0.3.0-rc.3.tgz`；保留旧标签和 rc.1 / rc.2 等历史附件，不覆盖、不移动、不执行 npm publish。安装/启用须明确授权，与打包及发布分开执行。
+
 ## 0.3.0-rc.2 — 本地适配
 
 - 插件适配基准更新为 `0.3.0-rc.2`；DSH engines 与 sandbox Host peer 精确支持 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`，Cordis 精确名单仍为 `4.2.0-alpha.4 || 4.2.0`。不放行未验证的其他 prerelease、稳定版或未来补丁。
@@ -55,6 +63,6 @@
 ## 历史实验版本
 
 - `local.3`：适配 DSH rc.3，但独立 Node 测试未发现真实 Desktop 的 runner 依赖缺口，不应作为 Desktop 可用证明。
-- `local.2`：针对 DSH rc.1 的早期检查点，不适用于后续 rc.3、rc.5 或当前 `0.3.0-rc.2`。
+- `local.2`：针对 DSH rc.1 的早期检查点，不适用于后续 rc.3、rc.5 或当前 `0.3.0-rc.3`。
 
 历史安装包和本机审查材料保留在仓库之外，不纳入本仓库公开历史。
