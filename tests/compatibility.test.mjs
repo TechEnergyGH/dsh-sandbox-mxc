@@ -10,8 +10,8 @@ import * as win32 from '@deepseek-ai/dsh-win32-process';
 import Provider, { MxcSandboxProvider, MxcUnsupportedPolicyError } from '../lib/index.js';
 import { confinedArgv, FAILURE_EXIT, FAILURE_SIGNATURE } from '../lib/policy.js';
 
-const DSH_VERSION = '0.3.0-rc.3';
-const SUPPORTED_DSH = ['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', DSH_VERSION];
+const DSH_VERSION = '0.3.0-rc.4';
+const SUPPORTED_DSH = ['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', DSH_VERSION];
 const DSH_RANGE = SUPPORTED_DSH.join(' || ');
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -23,7 +23,7 @@ function mxcMetadata() {
   });
 }
 
-test('0.3.0-rc.3 imports the real MXC provider and preserves SandboxProvider inheritance', () => {
+test('0.3.0-rc.4 imports the real MXC provider and preserves SandboxProvider inheritance', () => {
   assert.equal(Provider, MxcSandboxProvider);
   assert.ok(Provider.prototype instanceof SandboxProvider);
   assert.ok(new Provider(new Context()) instanceof SandboxProvider);
@@ -66,7 +66,7 @@ test('the real DSH version gate accepts only the verified Host versions', () => 
     assert.equal(evaluatePluginCompatibility(manifest, {}, runtimeVersion), undefined, runtimeVersion);
   }
 
-  for (const runtimeVersion of ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.4', '0.3.0', '0.3.1', '0.4.0']) {
+  for (const runtimeVersion of ['0.2.2-rc.1', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5', '0.2.2', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.5', '0.3.0', '0.3.1', '0.4.0']) {
     const issue = evaluatePluginCompatibility(manifest, {}, runtimeVersion);
     assert.ok(issue, `unverified ${runtimeVersion} must be rejected without an exemption`);
     assert.equal(issue.name, manifest.name);
@@ -77,7 +77,17 @@ test('the real DSH version gate accepts only the verified Host versions', () => 
   }
 });
 
-test('0.3.0-rc.3 rejects the previous rc.5 manifest rather than silently granting an exemption', () => {
+test('previous rc.3 declaration rejects rc.4 without silently granting an exemption', () => {
+  const previousRange = SUPPORTED_DSH.filter(version => version !== DSH_VERSION).join(' || ');
+  const previous = { ...manifest, version: '0.3.0-rc.3', engines: { ...manifest.engines, dsh: previousRange } };
+  const issue = evaluatePluginCompatibility(previous, {}, DSH_VERSION);
+  assert.equal(issue.runtimeVersion, DSH_VERSION);
+  assert.equal(issue.version, '0.3.0-rc.3');
+  assert.deepEqual(issue.requirements, { 'engines.dsh': previousRange });
+  assert.equal(issue.exempted, false);
+});
+
+test('0.3.0-rc.4 rejects the previous rc.5 manifest rather than silently granting an exemption', () => {
   const previous = {
     ...manifest, version: '0.2.2-rc.5',
     engines: { ...manifest.engines, dsh: '0.2.2-rc.5' },
@@ -110,7 +120,7 @@ test('runner and development dependencies stay pinned while Host peers use the v
   }
 });
 
-test('the regenerated lockfile contains only reviewed 0.3.0-rc.3 DSH package identities', () => {
+test('the regenerated lockfile contains only reviewed 0.3.0-rc.4 DSH package identities', () => {
   const lockfile = readFileSync(new URL('../pnpm-lock.yaml', import.meta.url), 'utf8');
   const identities = [...lockfile.matchAll(/@deepseek-ai\/dsh-[\w-]+@(\d+\.\d+\.\d+(?:-[\w.]+)?)/g)];
   assert.ok(identities.length > 0, 'lockfile must resolve real DSH package identities');
@@ -122,7 +132,7 @@ test('the regenerated lockfile contains only reviewed 0.3.0-rc.3 DSH package ide
   }
 });
 
-test('0.3.0-rc.3 retains the six native runner exports and inherited fd7 contract', () => {
+test('0.3.0-rc.4 retains the six native runner exports and inherited fd7 contract', () => {
   for (const name of [
     'closeHandleChecked', 'isJobEmpty', 'loadWin32ProcessBindings',
     'pollProcessExit', 'spawnCurrentTokenJobProcess', 'terminateJob',
@@ -134,7 +144,7 @@ test('0.3.0-rc.3 retains the six native runner exports and inherited fd7 contrac
   assert.equal(typeof openInheritedControlChannel, 'function');
 });
 
-test('0.3.0-rc.3 classifier does not conflate target exit 127 with MXC runner failure', () => {
+test('0.3.0-rc.4 classifier does not conflate target exit 127 with MXC runner failure', () => {
   const { runnerFailureRules, denialSignatures } = mxcMetadata();
   for (const stderr of ['', 'target failed', 'permission denied']) {
     assert.equal(classifyRunnerFailure(FAILURE_EXIT, stderr, runnerFailureRules), undefined);

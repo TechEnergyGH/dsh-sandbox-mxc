@@ -1,5 +1,47 @@
 # 本机验证记录
 
+## 0.3.0-rc.4 适配与打包前验证 — 2026-12-18
+
+插件基准为 `0.3.0-rc.4`；DSH engines 与 sandbox/dsh-llm peers 精确支持 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4`。独立 runner 的 error/subprocess/win32-process 直接依赖与开发 DSH 依赖固定 rc.4。Cordis 精确名单、schemastery `~3.20.0`、SDK `1.0.1`、Node `^24.22.3 || >=26.13.1`、pnpm `11.28.5` 均保持不变；`lib/` 和组合 patch 未修改，没有 ACL/Low 修改、版本豁免或不受限回退。
+
+### 官方发布物与目标指南
+
+独立审查下载官方 npm rc.3/rc.4 的 sandbox、subprocess、win32-process、error、llm、app-boot、base、pwsh-sandbox、subprocess-local，以及 CLI、agent-preset，共 22 份 tarball；SHA-1/SHA-512 均与 registry dist 元数据一致。每组仅 package.json 的 rc.3 → rc.4 版本文本变化；所有其余发布文件、exports 和实际 base patch 逐字节一致。九个相关包的相同 src / lib JS 文件计数依次为 6/1、4/2、7/1、1/1、13/16、24/2、1/1、2/1、17/4。此静态审查不代替原生或真实 Desktop 验收，也不涵盖所有传递依赖和操作系统组件。
+
+完整 Git tag tree 另行核对：相关执行实现未变化，源码改动仅在 Bash description 与终端卡片。实际目标 rc.4 CLI 的升级索引未提供 v0.3.0-rc.3 或 v0.3.0-rc.4 指南；不借旧 CUA 指南冒充此次迁移依据，已用目标发布物补充审查。
+
+### 当前源码与真实 Host 接口回归
+
+Windows x64，Standalone Node **24.22.3**、pnpm **11.28.5**，所有依赖安装禁用生命周期脚本：
+
+| 组合 | 实际身份 | 结果 |
+| --- | --- | --- |
+| 主仓完整源码 | rc.4 Host/runner；Cordis 4.2.1，插件 schema 3.20.0，Host LLM schema 3.20.1 | **51 通过、0 失败、0 跳过** |
+| 独立 alpha.1 Host | alpha.1 Host；Cordis 4.2.0-alpha.4、Loader/Include/Group 1.2.0-alpha.4；独立 rc.4 runner | **30 通过、0 失败、1 跳过** |
+| 独立 rc.1 Host | rc.1 Host；Cordis 4.2.0、Loader/Include/Group 1.2.0；独立 rc.4 runner | **30 通过、0 失败、1 跳过** |
+| 独立 rc.2 Host | rc.2 Host；Cordis 4.2.0、Loader/Include/Group 1.2.0；独立 rc.4 runner | **30 通过、0 失败、1 跳过** |
+| 独立 rc.3 Host | rc.3 Host；Cordis 4.2.1、Loader/Include/Group 1.2.1；独立 rc.4 runner | **31 通过、0 失败、0 跳过** |
+| 独立 rc.4 Host | rc.4 Host；Cordis 4.2.1、Loader/Include/Group 1.2.1；独立 rc.4 runner | **31 通过、0 失败、0 跳过** |
+
+主仓及 rc.3/rc.4 两个夹具显式提供经校验的对应精确 Host base patch，完成真实基础组合回归；alpha.1/rc.1/rc.2 未设置 `DSH_MXC_HOST_BASE_PATCH`，仅该可选项跳过，不能误报失败为跳过。五组均使用本轮新版源码重新创建夹具，不直接移用 rc.3 插件的旧结果。
+
+两层夹具先安装真实 Host 与独立 runner，验证实际依赖后连接 Host peers 并恢复源码 peer 声明。五组均通过 `verify-runtime-resolution.mjs`：真实 `createRuntimeResolution` / `PluginPackages` 的 packageOf 路径与版本属于对应 Host 根；unsupported/unavailable 错误保留 Host HarnessError 身份；服务无探测挂载/释放；清除 Host resolver 环境后的独立新 Node 成功导入 rc.4 runner。此验证不运行原生 PSEC，也不修改 profile。
+
+首次主仓完整回归为 49 通过 / 1 失败，原因是 repository 的发布时龄断言仍限定 rc.3；修正为 21 个精确 rc.4 包身份，并新增旧 rc.3 声明明确拒绝 rc.4 的测试后，最终 51 项全部通过。没有放宽安全策略或跳过失败。外层 MXC 的 pnpm 安装/夹具链接因目录链接 EPERM 失败，经批准对同一命令在宿主重试；仍禁用安装脚本，所有夹具链接位于工作区内。
+
+### rc.4 runner 原生验证
+
+外层受限执行的两组集成在嵌套 PSEC 创建阶段返回 `HRESULT 0x800706D9`，不记为成功；经批准仅对同一命令在宿主重试后，实际目标仍位于 MXC/PSEC 中：
+
+- 文件策略 **7 项通过**：工作区/显式额外目录写入、未授权区外拒绝、read-only 拒绝、跨卷枚举与 quoting、PowerShell 写入/删除、工作区和已有文件 ACL/完整性标签不变、普通非零退出码镜像。完整 runner probe 成功后才执行检查。
+- 控制/生命周期 **4 项通过**：原生 fd7 双向/最终数据及桥凭据移除、启动立即退出的 20KB 数据、完整 DWORD 退出码、detached 后代随前台结束回收。
+
+测试只写新建且校验路径的临时树并清理，未修改系统服务、宿主 ACL/Low 标签或 profile；不覆盖 ARM64、其他 Windows、全部背压/取消/崩溃组合或完整 Cargo/Bun/Tauri 构建。`enforcement` 仍为 partial。
+
+### 归档与 Desktop 安装边界
+
+新安装包与源码 ZIP 使用 rc.4 文件名，保留旧归档和标签；归档校验核对源码字节、精确版本及 SHA-256，不自动提交、推送或 npm publish。**本节为打包前验收，不声称已安装**；后续安装 receipt 与在线烟雾结果独立记录。当前实际 Desktop Host 是 **0.3.0-rc.3**；在其上安装 rc.4 插件不等于 rc.4 Desktop 在线验收，也不会自动升级 DSH。
+
 ## 0.3.0-rc.3 适配与打包前验证 — 2026-12-17
 
 插件基准为 `0.3.0-rc.3`；DSH engines、sandbox/dsh-llm peers 精确支持 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3`，Cordis peers 为 `4.2.0-alpha.4 || 4.2.0 || 4.2.1`。独立 runner 的 error/subprocess/win32-process 与开发 DSH 依赖固定 rc.3；SDK `1.0.1`、schema 范围 `~3.20.0`、Node 约束和 pnpm 版本不变。`lib/` 与组合 patch 不改写，无 ACL/Low 修改或非受限回退。

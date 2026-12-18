@@ -13,7 +13,7 @@ import * as win32 from '@deepseek-ai/dsh-win32-process';
 import Provider, { MxcUnsupportedPolicyError } from '../lib/index.js';
 import { confinedArgv, FAILURE_EXIT, FAILURE_SIGNATURE } from '../lib/policy.js';
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const supported = ['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3'];
+const supported = ['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4'];
 const hostRequire = createRequire(import.meta.resolve('@deepseek-ai/dsh-app-boot/package.json'));
 function packageVersion(name, throughHost = false) {
   const target = throughHost ? hostRequire.resolve(`@deepseek-ai/${name}/package.json`)
@@ -22,7 +22,7 @@ function packageVersion(name, throughHost = false) {
 }
 const hostVersion = packageVersion('dsh-sandbox');
 const alpha = hostVersion === '0.3.0-alpha.1';
-const rc3 = hostVersion === '0.3.0-rc.3';
+const rc3 = ['0.3.0-rc.3', '0.3.0-rc.4'].includes(hostVersion);
 
 test('verified Host uses its actual published dependency family, not a stable substitute', () => {
   assert.ok(supported.includes(hostVersion), hostVersion);
@@ -37,8 +37,8 @@ test('verified Host uses its actual published dependency family, not a stable su
     'cordis-plugin-group': alpha ? '1.2.0-alpha.4' : rc3 ? '1.2.1' : '1.2.0',
   })) assert.equal(packageVersion(name, name.startsWith('cordis-plugin-')), version, name);
   for (const name of ['dsh-error', 'dsh-subprocess', 'dsh-win32-process']) {
-    assert.equal(manifest.dependencies['@deepseek-ai/' + name], '0.3.0-rc.3');
-    assert.equal(packageVersion(name), '0.3.0-rc.3', `independent runner ${name}`);
+    assert.equal(manifest.dependencies['@deepseek-ai/' + name], '0.3.0-rc.4');
+    assert.equal(packageVersion(name), '0.3.0-rc.4', `independent runner ${name}`);
   }
 });
 
@@ -96,7 +96,7 @@ test('actual Host version gate accepts only explicitly verified DSH identities',
   for (const version of supported) {
     assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version);
   }
-  for (const version of ['0.2.2-rc.5', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.4', '0.3.0', '0.3.1', '0.4.0']) {
+  for (const version of ['0.2.2-rc.5', '0.3.0-alpha.2', '0.3.0-rc.0', '0.3.0-rc.5', '0.3.0', '0.3.1', '0.4.0']) {
     assert.equal(evaluatePluginCompatibility(manifest, {}, version)?.exempted, false, version);
   }
 });
@@ -132,10 +132,10 @@ test('Cordis peer accepts only the explicitly reviewed Host family', () => {
 
 // Supply a published base patch for an additional integration check. Ordinary
 // source tests must not silently read another checkout or require network access.
-test('published rc.3 base patch composes MXC without altering its policy consumers', {
-  skip: !process.env.DSH_MXC_HOST_BASE_PATCH ? 'set DSH_MXC_HOST_BASE_PATCH to the verified rc.3 base patch' : false,
+test('published exact Host base patch composes MXC without altering its policy consumers', {
+  skip: !process.env.DSH_MXC_HOST_BASE_PATCH ? 'set DSH_MXC_HOST_BASE_PATCH to the verified exact Host base patch' : false,
 }, () => {
-  assert.equal(hostVersion, '0.3.0-rc.3');
+  assert.ok(supported.includes(hostVersion));
   const base = loadOverlayPatches('dsh', process.env.DSH_MXC_HOST_BASE_PATCH);
   const patches = loadOverlayPatches('dsh', fileURLToPath(new URL('../cordis.patch.yml', import.meta.url)));
   const before = composeEntries([base]);

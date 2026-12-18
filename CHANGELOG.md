@@ -1,5 +1,13 @@
 # 版本记录
 
+## 0.3.0-rc.4 — 本地适配
+
+- 插件基准版本为 `0.3.0-rc.4`；DSH engines 与 sandbox/dsh-llm peers 精确支持 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4`，Cordis peers 保持 `4.2.0-alpha.4 || 4.2.0 || 4.2.1`。未列入的 rc.5、稳定版或未来补丁仍不放行。
+- 独立 runner 的 error/subprocess/win32-process 直接依赖及开发 DSH 依赖固定 rc.4；rc.4 Host 使用 Cordis `4.2.1` 和 Loader/Include/Group `1.2.1`。schemastery `~3.20.0`、SDK `1.0.1`、Node 和 pnpm 约束不变；Host 错误类身份仍来自实际 dsh-llm peer。
+- 完整官方 Git 树比较确认 rc.3 → rc.4 的相关 sandbox/subprocess/win32-process/llm/app-boot 实现无变化；变化仅涉及 Bash description 和终端卡片 source，不触及 MXC 接口与安全边界。npm 发布包核验结果另见 [测试记录](TEST-RESULTS.md)，不把 Git 比较当作原生验收。
+- 五组精确 Host 夹具继续分离 Host 与固定 rc.4 runner 闭包；可选 base patch 测试可针对任一受支持精确 Host。回归计数、原生与安装结果仅引用 [测试记录](TEST-RESULTS.md)，不沿用旧版证据。实际当前 GUI Host 为 rc.3，rc.4 Desktop 尚未验证。
+- 新包文件名为 `dist/compatibility/dsh-sandbox-mxc-0.3.0-rc.4.tgz` 和对应 `-source.zip`；保留旧 changelog、tag 和附件，不覆盖、不移动、不执行 npm publish。打包、安装/启用和发布分别执行，安装/启用仍须明确授权。
+
 ## 0.3.0-rc.3 — 本地适配
 
 - 插件基准版本为 `0.3.0-rc.3`；DSH engines 与 sandbox/dsh-llm peers 精确支持 `0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3`，Cordis peers 为 `4.2.0-alpha.4 || 4.2.0 || 4.2.1`。不放行其他 prerelease、稳定版或未来补丁。

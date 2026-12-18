@@ -6,7 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 const root = resolve(process.argv[2] ?? '.');
 const marker = JSON.parse(readFileSync(join(root, '.mxc-host-fixture.json'), 'utf8'));
-assert.ok(['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3'].includes(marker.hostVersion));
+assert.ok(['0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4'].includes(marker.hostVersion));
 assert.equal(marker.pluginDirectory, 'plugin');
 assert.equal(marker.sourceManifest, 'plugin/.mxc-source-package.json');
 const plugin = join(root, 'plugin');
@@ -28,8 +28,8 @@ for (const path of [sourcePath, installPath]) {
 }
 const sourceManifest = JSON.parse(readFileSync(sourcePath, 'utf8'));
 assert.equal(sourceManifest.name, 'dsh-sandbox-mxc');
-assert.equal(sourceManifest.version, '0.3.0-rc.3');
-assert.equal(sourceManifest.engines.dsh, '0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3');
+assert.equal(sourceManifest.version, '0.3.0-rc.4');
+assert.equal(sourceManifest.engines.dsh, '0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4');
 assert.equal(sourceManifest.peerDependencies['@deepseek-ai/cordis'], '4.2.0-alpha.4 || 4.2.0 || 4.2.1');
 for (const name of ['dsh-sandbox', 'dsh-llm']) {
   assert.equal(sourceManifest.peerDependencies['@deepseek-ai/' + name], sourceManifest.engines.dsh);
@@ -51,7 +51,7 @@ const links = names.map(name => {
   const manifest = JSON.parse(readFileSync(join(target, 'package.json'), 'utf8'));
   if (name.startsWith('dsh-')) assert.equal(manifest.version, marker.hostVersion, packageName);
   const alpha = marker.hostVersion === '0.3.0-alpha.1';
-  const rc3 = marker.hostVersion === '0.3.0-rc.3';
+  const rc3 = ['0.3.0-rc.3', '0.3.0-rc.4'].includes(marker.hostVersion);
   if (name === 'cordis') assert.equal(manifest.version, alpha ? '4.2.0-alpha.4' : rc3 ? '4.2.1' : '4.2.0');
   if (name.startsWith('cordis-plugin-')) assert.equal(manifest.version, alpha ? '1.2.0-alpha.4' : rc3 ? '1.2.1' : '1.2.0');
   if (existsSync(destination)) {
@@ -65,8 +65,8 @@ const runnerRequire = createRequire(join(plugin, 'package.json'));
 for (const name of ['dsh-error', 'dsh-subprocess', 'dsh-win32-process']) {
   const manifestPath = runnerRequire.resolve('@deepseek-ai/' + name + '/package.json');
   assert.ok(inside(manifestPath, plugin), 'Runner dependency must resolve inside its own install');
-  assert.equal(sourceManifest.dependencies['@deepseek-ai/' + name], '0.3.0-rc.3');
-  assert.equal(JSON.parse(readFileSync(manifestPath, 'utf8')).version, '0.3.0-rc.3');
+  assert.equal(sourceManifest.dependencies['@deepseek-ai/' + name], '0.3.0-rc.4');
+  assert.equal(JSON.parse(readFileSync(manifestPath, 'utf8')).version, '0.3.0-rc.4');
 }
 for (const link of links) {
   if (!existsSync(link.destination)) {
@@ -76,5 +76,5 @@ for (const link of links) {
 }
 writeFileSync(installPath, JSON.stringify(restoredManifest, null, 2) + '\n', 'utf8');
 console.log(JSON.stringify({ hostVersion: marker.hostVersion, linked: links.map(({ packageName, version }) => ({ packageName, version })),
-  runnerVersion: '0.3.0-rc.3', installationManifestTemporary: true, restoredSourcePeers: true,
+  runnerVersion: '0.3.0-rc.4', installationManifestTemporary: true, restoredSourcePeers: true,
   nativeTest: false, profileChanged: false }, null, 2));
